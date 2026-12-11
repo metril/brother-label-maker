@@ -280,6 +280,8 @@ class BulkCreateRequest(BaseModel):
     tag_ids: list[_Id] = Field(default_factory=list, max_length=50)
     description: str | None = Field(None, max_length=1000)
     quantity: int | None = Field(None, ge=0, le=1_000_000)
+    manufacturer: str | None = Field(None, max_length=255)
+    model_number: str | None = Field(None, max_length=255)
     names: list[_Name] = Field(min_length=1, max_length=_MAX_BULK_NAMES)
 
 
@@ -345,6 +347,8 @@ async def bulk_create_entities(body: BulkCreateRequest, homebox: HomeBoxDep) -> 
                 tag_ids=body.tag_ids,
                 description=body.description,
                 quantity=body.quantity,
+                manufacturer=body.manufacturer or None,
+                model_number=body.model_number or None,
             )
         except (HomeBoxValidationError, HomeBoxNotFoundError, ValueError) as exc:
             results.append(BulkRowResult(index=index, ok=False, error=str(exc)))
@@ -361,6 +365,31 @@ async def bulk_create_entities(body: BulkCreateRequest, homebox: HomeBoxDep) -> 
             )
         )
     return BulkCreateResponse(results=results)
+
+
+class EntityUpdateRequest(BaseModel):
+    """Partial update: only fields sent are changed (the client merges them
+    into the entity's current state, since HomeBox's PUT replaces fully)."""
+
+    name: _Name | None = None
+    description: str | None = Field(None, max_length=1000)
+    manufacturer: str | None = Field(None, max_length=255)
+    model_number: str | None = Field(None, max_length=255)
+    notes: str | None = Field(None, max_length=5000)
+    quantity: int | None = Field(None, ge=0, le=1_000_000)
+    tag_ids: list[_Id] | None = Field(None, max_length=50)
+
+
+@router.put(
+    "/homebox/entities/{entity_id}",
+    dependencies=_WritesGate,
+    response_model=Entity,
+    summary="Update a HomeBox entity",
+    responses=_WRITE_ERRORS,
+)
+async def update_entity(homebox: HomeBoxDep, entity_id: str, body: EntityUpdateRequest) -> Entity:
+    """Change the sent fields of an existing entity; the rest is preserved."""
+    return await _proxy(homebox.update_entity(entity_id, body.model_dump(exclude_unset=True)))
 
 
 @router.post(

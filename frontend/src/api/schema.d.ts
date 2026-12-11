@@ -4,6 +4,68 @@
  */
 
 export interface paths {
+    "/api/v1/ai/describe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest item details from photos
+         * @description Uploads 1-4 photos (jpeg/png/webp/heic/heif); existing HomeBox tags
+         *     are the only tags the model may pick. Pass `entity_id` to give the model
+         *     the item's current values as context. Nothing is saved.
+         */
+        post: operations["describe_api_v1_ai_describe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a provider's models
+         * @description Uses the saved key/URL for that provider (save them first).
+         */
+        get: operations["list_models_api_v1_ai_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test the AI provider connection
+         * @description Lists the saved provider's models to prove the key/URL work.
+         */
+        post: operations["test_connection_api_v1_ai_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/api-keys": {
         parameters: {
             query?: never;
@@ -485,7 +547,11 @@ export interface paths {
          * @description One entity with its children.
          */
         get: operations["get_entity_api_v1_homebox_entities__entity_id__get"];
-        put?: never;
+        /**
+         * Update a HomeBox entity
+         * @description Change the sent fields of an existing entity; the rest is preserved.
+         */
+        put: operations["update_entity_api_v1_homebox_entities__entity_id__put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1207,6 +1273,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AiTestOut */
+        AiTestOut: {
+            /** Message */
+            message: string;
+            /** Model Count */
+            model_count: number;
+            /** Ok */
+            ok: boolean;
+        };
         /** ApiKeyCreate */
         ApiKeyCreate: {
             /**
@@ -1313,6 +1388,13 @@ export interface components {
             /** Sub */
             sub: string | null;
         };
+        /** Body_describe_api_v1_ai_describe_post */
+        Body_describe_api_v1_ai_describe_post: {
+            /** Entity Id */
+            entity_id?: string | null;
+            /** Files */
+            files: string[];
+        };
         /** Body_upload_entity_photo_api_v1_homebox_entities__entity_id__attachments_post */
         Body_upload_entity_photo_api_v1_homebox_entities__entity_id__attachments_post: {
             /** File */
@@ -1352,6 +1434,10 @@ export interface components {
             description?: string | null;
             /** Entity Type Id */
             entity_type_id?: string | null;
+            /** Manufacturer */
+            manufacturer?: string | null;
+            /** Model Number */
+            model_number?: string | null;
             /** Names */
             names: string[];
             /** Parent Id */
@@ -1673,6 +1759,27 @@ export interface components {
              */
             name: string;
         };
+        /**
+         * EntityUpdateRequest
+         * @description Partial update: only fields sent are changed (the client merges them
+         *     into the entity's current state, since HomeBox's PUT replaces fully).
+         */
+        EntityUpdateRequest: {
+            /** Description */
+            description?: string | null;
+            /** Manufacturer */
+            manufacturer?: string | null;
+            /** Model Number */
+            model_number?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Tag Ids */
+            tag_ids?: string[] | null;
+        };
         /** ErrorBody */
         ErrorBody: {
             /**
@@ -1939,6 +2046,44 @@ export interface components {
              */
             width: number;
         };
+        /** ItemSuggestion */
+        ItemSuggestion: {
+            /**
+             * Description
+             * @description One or two plain sentences describing the item
+             */
+            description: string;
+            /**
+             * Manufacturer
+             * @description Brand or manufacturer, empty string if unknown
+             */
+            manufacturer: string;
+            /**
+             * Model Number
+             * @description Model number, empty string if not visible
+             */
+            model_number: string;
+            /**
+             * Name
+             * @description Short item name, max 80 characters
+             */
+            name: string;
+            /**
+             * Notes
+             * @description What you were unsure about, empty string if nothing
+             */
+            notes: string;
+            /**
+             * Quantity
+             * @description Number of identical items visible, at least 1
+             */
+            quantity: number;
+            /**
+             * Tag Ids
+             * @description Ids of matching tags from the provided list only
+             */
+            tag_ids: string[];
+        };
         /** JobCreatedOut */
         JobCreatedOut: {
             /**
@@ -2036,6 +2181,13 @@ export interface components {
             title: string;
             /** Type */
             type: string;
+        };
+        /** ModelsOut */
+        ModelsOut: {
+            /** Models */
+            models: string[];
+            /** Provider */
+            provider: string;
         };
         /** NamedRef */
         NamedRef: {
@@ -2462,6 +2614,26 @@ export interface components {
          */
         SettingsOverrides: {
             /**
+             * Ai Enabled
+             * @description Enable AI-assisted item details from photos
+             */
+            ai_enabled?: boolean | null;
+            /**
+             * Ai Model
+             * @description Model name
+             */
+            ai_model?: string | null;
+            /**
+             * Ai Provider
+             * @description Vision provider: anthropic, openai, gemini, ollama or openai_compat
+             */
+            ai_provider?: ("anthropic" | "openai" | "gemini" | "ollama" | "openai_compat") | null;
+            /**
+             * Anthropic Api Key
+             * @description Anthropic API key (write-only; never returned)
+             */
+            anthropic_api_key?: string | null;
+            /**
              * Auth Mode
              * @description Authentication: none, or oidc (requires a successful test login first)
              */
@@ -2481,6 +2653,11 @@ export interface components {
              * @description Tape width (mm) ELS labels are rendered for
              */
             els_tape_mm?: number | null;
+            /**
+             * Gemini Api Key
+             * @description Gemini API key (write-only; never returned)
+             */
+            gemini_api_key?: string | null;
             /**
              * Homebox Api Key
              * @description HomeBox API key (write-only; never returned)
@@ -2526,6 +2703,26 @@ export interface components {
              * @description Space-separated OIDC scopes; must include openid
              */
             oidc_scopes?: string | null;
+            /**
+             * Ollama Url
+             * @description Ollama base URL (http/https)
+             */
+            ollama_url?: string | null;
+            /**
+             * Openai Api Key
+             * @description OpenAI API key (write-only; never returned)
+             */
+            openai_api_key?: string | null;
+            /**
+             * Openai Compat Api Key
+             * @description API key for an OpenAI-compatible server (write-only; optional)
+             */
+            openai_compat_api_key?: string | null;
+            /**
+             * Openai Compat Base Url
+             * @description OpenAI-compatible server base URL (http/https)
+             */
+            openai_compat_base_url?: string | null;
             /**
              * Printer Bit Order
              * @description Raster bit order: msb_first or lsb_first
@@ -2699,6 +2896,190 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    describe_api_v1_ai_describe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_describe_api_v1_ai_describe_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemSuggestion"];
+                };
+            };
+            /** @description conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description payload_too_large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description unsupported_media_type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description validation_error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description rate_limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description upstream_error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description service_unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_models_api_v1_ai_models_get: {
+        parameters: {
+            query?: {
+                /** @description Defaults to the saved provider */
+                provider?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelsOut"];
+                };
+            };
+            /** @description validation_error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description rate_limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description upstream_error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    test_connection_api_v1_ai_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiTestOut"];
+                };
+            };
+            /** @description validation_error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description rate_limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description upstream_error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_keys_api_v1_api_keys_get: {
         parameters: {
             query?: never;
@@ -3700,6 +4081,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Entity"];
+                };
+            };
+            /** @description not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description validation_error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description upstream_error */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description service_unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_entity_api_v1_homebox_entities__entity_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntityUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Entity"];
+                };
+            };
+            /** @description forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description not_found */

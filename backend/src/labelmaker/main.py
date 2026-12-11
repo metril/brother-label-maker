@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse
 
 from labelmaker.api import (
     openapi_meta,
+    router_ai,
     router_api_keys,
     router_auth,
     router_els,
@@ -233,6 +234,7 @@ def create_app(config: AppConfig | None = None, static_dir: Path | None = _AUTO)
         app.include_router(router_presets.router, prefix=prefix, **kw)
         app.include_router(router_history.router, prefix=prefix, **kw)
         app.include_router(router_homebox.router, prefix=prefix, **kw)
+        app.include_router(router_ai.router, prefix=prefix, **kw)
         app.include_router(router_settings.router, prefix=prefix, **kw)
         app.include_router(router_api_keys.router, prefix=prefix, **kw)
         # Unauthenticated by design (HomeBox's ELS caller sends no auth, see

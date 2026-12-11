@@ -48,6 +48,10 @@ TAGS: list[dict[str, str]] = [
         "description": "Proxy to a configured HomeBox server (entities, tags, bulk create).",
     },
     {
+        "name": "ai",
+        "description": "AI vision: suggest item details from photos; provider models and test.",
+    },
+    {
         "name": "els",
         "description": "HomeBox External Label Service endpoint; unauthenticated by design.",
     },

@@ -21,6 +21,8 @@ import {
 import { HOMEBOX_SETTINGS_QUERY_KEY, useHomeboxSettingsQuery } from "../hooks/useHomeboxSettings";
 import { useBridgeIdentity } from "../hooks/useBridgeIdentity";
 import { SETTINGS_QUERY_KEY, useSettingsQuery, useUpdateSettings } from "../hooks/useSettings";
+import { useAiModels, useAiTest } from "../hooks/useAi";
+import { AI_PROVIDERS } from "../lib/ai";
 
 const SECONDARY_BUTTON_CLASS =
   "rounded-md border border-deck-600 bg-deck-800 px-4 py-2 text-[13px] font-medium text-deck-200 hover:border-deck-400 disabled:cursor-not-allowed disabled:opacity-60";
@@ -513,8 +515,20 @@ function HomeboxUrlField({ rows }: { rows: SettingRow[] }) {
   );
 }
 
-function HomeboxApiKeyField({ rows }: { rows: SettingRow[] }) {
-  const row = findRow(rows, "homebox_api_key");
+function SecretKeyField({
+  rows,
+  fieldKey,
+  inputId,
+  label,
+  placeholder,
+}: {
+  rows: SettingRow[];
+  fieldKey: string;
+  inputId: string;
+  label: string;
+  placeholder: string;
+}) {
+  const row = findRow(rows, fieldKey);
   const isSet = row?.set === true;
   const mutation = useUpdateSettings();
   const [raw, setRaw] = useState("");
@@ -522,19 +536,19 @@ function HomeboxApiKeyField({ rows }: { rows: SettingRow[] }) {
   function handleSave() {
     const trimmed = raw.trim();
     if (trimmed === "") return; // nothing typed -- Clear is the way to unset, not an empty Save
-    mutation.mutate({ homebox_api_key: trimmed }, { onSuccess: () => setRaw("") });
+    mutation.mutate({ [fieldKey]: trimmed }, { onSuccess: () => setRaw("") });
   }
 
   function handleClear() {
     setRaw("");
-    mutation.mutate({ homebox_api_key: null });
+    mutation.mutate({ [fieldKey]: null });
   }
 
   return (
     <div>
       <div className="mb-1 flex items-center justify-between">
-        <label htmlFor="homebox-api-key" className={fieldLabelText}>
-          HomeBox API key
+        <label htmlFor={inputId} className={fieldLabelText}>
+          {label}
         </label>
         {row && <ProvenanceBadge source={row.source} />}
       </div>
@@ -544,10 +558,10 @@ function HomeboxApiKeyField({ rows }: { rows: SettingRow[] }) {
       </p>
       <div className="mt-2 flex items-center gap-2">
         <TextInput
-          id="homebox-api-key"
+          id={inputId}
           value={raw}
           onChange={setRaw}
-          placeholder={isSet ? "enter a new key to replace it" : "hb_..."}
+          placeholder={isSet ? "enter a new key to replace it" : placeholder}
           type="password"
           autoComplete="off"
           maxLength={500}
@@ -568,6 +582,18 @@ function HomeboxApiKeyField({ rows }: { rows: SettingRow[] }) {
       </div>
       <SettingErrorText mutation={mutation} />
     </div>
+  );
+}
+
+function HomeboxApiKeyField({ rows }: { rows: SettingRow[] }) {
+  return (
+    <SecretKeyField
+      rows={rows}
+      fieldKey="homebox_api_key"
+      inputId="homebox-api-key"
+      label="HomeBox API key"
+      placeholder="hb_..."
+    />
   );
 }
 
@@ -679,6 +705,209 @@ function HomeboxSection({ rows }: { rows: SettingRow[] }) {
           help="Lets this app create items and upload photos in HomeBox. Your HomeBox API key needs write access."
         />
         <QrBaseUrlPanel />
+      </div>
+    </section>
+  );
+}
+
+// --- AI section: provider, write-only keys, URLs, model dropdown, Test -------
+
+function AiUrlField({
+  rows,
+  fieldKey,
+  inputId,
+  label,
+  placeholder,
+}: {
+  rows: SettingRow[];
+  fieldKey: string;
+  inputId: string;
+  label: string;
+  placeholder: string;
+}) {
+  const row = findRow(rows, fieldKey);
+  const serverValue = typeof row?.value === "string" ? row.value : "";
+  const mutation = useUpdateSettings();
+  const [raw, setRaw] = useState(serverValue);
+  useEffect(() => {
+    setRaw(serverValue);
+  }, [serverValue]);
+  const validityError = homeboxUrlError(raw);
+  const trimmed = raw.trim().replace(/\/+$/, "");
+
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between">
+        <label htmlFor={inputId} className={fieldLabelText}>
+          {label}
+        </label>
+        {row && <ProvenanceBadge source={row.source} />}
+      </div>
+      <div className="flex items-center gap-2">
+        <TextInput id={inputId} value={raw} onChange={setRaw} placeholder={placeholder} maxLength={255} />
+        <button
+          type="button"
+          onClick={() => mutation.mutate({ [fieldKey]: trimmed === "" ? null : trimmed })}
+          disabled={!!validityError || mutation.isPending}
+          className={primaryButtonClass}
+        >
+          Save
+        </button>
+      </div>
+      {validityError && (
+        <p role="alert" className={errorText}>
+          {validityError}
+        </p>
+      )}
+      <SettingErrorText mutation={mutation} />
+    </div>
+  );
+}
+
+function AiModelField({ rows, provider, ready }: { rows: SettingRow[]; provider: string; ready: boolean }) {
+  const row = findRow(rows, "ai_model");
+  const current = typeof row?.value === "string" ? row.value : "";
+  const models = useAiModels(provider, ready);
+  const mutation = useUpdateSettings();
+  const [custom, setCustom] = useState("");
+  const options = [
+    { value: "", label: models.isPending && ready ? "Loading models..." : "Select a model" },
+    ...(current && !models.data?.models.includes(current) ? [{ value: current, label: current }] : []),
+    ...(models.data?.models ?? []).map((m) => ({ value: m, label: m })),
+  ];
+
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between">
+        <label htmlFor="ai-model" className={fieldLabelText}>
+          Model
+        </label>
+        {row && <ProvenanceBadge source={row.source} />}
+      </div>
+      <div className="flex items-center gap-2">
+        <Select
+          value={current}
+          onChange={(next) => next !== "" && mutation.mutate({ ai_model: next })}
+          options={options}
+          ariaLabel="AI model"
+          disabled={mutation.isPending}
+        />
+        <button
+          type="button"
+          onClick={() => void models.refetch()}
+          disabled={!ready || models.isFetching}
+          className={SECONDARY_BUTTON_CLASS}
+        >
+          Refresh models
+        </button>
+      </div>
+      {models.isError && (
+        <p role="alert" className={errorText}>
+          {models.error instanceof ApiError ? models.error.message : "Could not list models."}
+        </p>
+      )}
+      <div className="mt-2 flex items-center gap-2">
+        <TextInput id="ai-model" value={custom} onChange={setCustom} placeholder="or type a custom model name" maxLength={200} />
+        <button
+          type="button"
+          onClick={() => mutation.mutate({ ai_model: custom.trim() }, { onSuccess: () => setCustom("") })}
+          disabled={custom.trim() === "" || mutation.isPending}
+          className={primaryButtonClass}
+        >
+          Use
+        </button>
+      </div>
+      <SettingErrorText mutation={mutation} />
+    </div>
+  );
+}
+
+function AiSection({ rows }: { rows: SettingRow[] }) {
+  const providerRow = findRow(rows, "ai_provider");
+  const provider = typeof providerRow?.value === "string" ? providerRow.value : "";
+  const mutation = useUpdateSettings();
+  const test = useAiTest();
+  const def = AI_PROVIDERS.find((p) => p.value === provider);
+  const configured = def
+    ? def.keyField
+      ? findRow(rows, def.keyField)?.set === true
+      : provider === "ollama" || typeof findRow(rows, "openai_compat_base_url")?.value === "string"
+    : false;
+
+  return (
+    <section className={panel}>
+      <h2 className={panelHeading}>AI</h2>
+      <div className="flex flex-col gap-4">
+        <SwitchSettingRow
+          label="AI-assisted item details"
+          fieldKey="ai_enabled"
+          rows={rows}
+          help="Send photos from Capture to the model you choose; you review the suggestion before anything is saved."
+        />
+        <div>
+          <div className="mb-1 flex items-center justify-between">
+            <label htmlFor="ai-provider" className={fieldLabelText}>
+              Provider
+            </label>
+            {providerRow && <ProvenanceBadge source={providerRow.source} />}
+          </div>
+          <Select
+            value={provider}
+            onChange={(next) => next !== "" && mutation.mutate({ ai_provider: next })}
+            options={[{ value: "", label: "Select a provider" }, ...AI_PROVIDERS.map((p) => ({ value: p.value, label: p.label }))]}
+            ariaLabel="AI provider"
+            disabled={mutation.isPending}
+          />
+          <SettingErrorText mutation={mutation} />
+        </div>
+        {def?.keyField && (
+          <SecretKeyField
+            rows={rows}
+            fieldKey={def.keyField}
+            inputId={`ai-key-${provider}`}
+            label={`${def.label} API key`}
+            placeholder="paste key"
+          />
+        )}
+        {provider === "ollama" && (
+          <AiUrlField rows={rows} fieldKey="ollama_url" inputId="ollama-url" label="Ollama URL" placeholder="http://localhost:11434" />
+        )}
+        {provider === "openai_compat" && (
+          <>
+            <AiUrlField
+              rows={rows}
+              fieldKey="openai_compat_base_url"
+              inputId="openai-compat-url"
+              label="Server base URL"
+              placeholder="http://localhost:1234/v1"
+            />
+            <SecretKeyField
+              rows={rows}
+              fieldKey="openai_compat_api_key"
+              inputId="ai-key-openai-compat"
+              label="API key (optional)"
+              placeholder="only if the server needs one"
+            />
+          </>
+        )}
+        {def && <AiModelField rows={rows} provider={provider} ready={configured} />}
+        {def && (
+          <div>
+            <button type="button" onClick={() => test.mutate()} disabled={!configured || test.isPending} className={SECONDARY_BUTTON_CLASS}>
+              Test connection
+            </button>
+            {test.isSuccess && (
+              <p role="status" className={helpText}>
+                {test.data.message}
+              </p>
+            )}
+            {test.isError && (
+              <p role="alert" className={errorText}>
+                {test.error instanceof ApiError ? test.error.message : "Test failed."}
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -1179,6 +1408,7 @@ export function Settings() {
         <>
           <PrinterSection rows={rows} />
           <HomeboxSection rows={rows} />
+          <AiSection rows={rows} />
           <ElsSection rows={rows} />
           <AuthSection rows={rows} />
           <ApiKeysSection />

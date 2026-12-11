@@ -2,8 +2,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ApiError, extractErrorDetail, getHomeboxAssetMatches, getHomeboxEntityPath } from "../api/client";
-import type { HomeboxEntitySummary } from "../api/types";
+import {
+  ApiError,
+  extractErrorDetail,
+  getHomeboxAssetMatches,
+  getHomeboxEntityPath,
+  postHomeboxBulkCreate,
+} from "../api/client";
+import type { AiSuggestion, HomeboxEntity, HomeboxEntitySummary } from "../api/types";
+import { AiItemForm } from "../components/AiItemForm";
+import type { ItemFormValues } from "../components/AiItemForm";
+import { useAiAvailable, useAiDescribe, useUpdateEntity } from "../hooks/useAi";
+import { useHomeboxTags } from "../hooks/useHomeboxWrite";
 import { useAttachPhoto } from "../hooks/useAttachPhoto";
 import { useHomeboxEntities } from "../hooks/useHomeboxEntities";
 import { useHomeboxSettingsQuery } from "../hooks/useHomeboxSettings";
@@ -19,7 +29,19 @@ import { iconButtonClass } from "../components/ui/styles";
  * its asset number) -> resolve the HomeBox item -> take a photo with the
  * native camera -> upload it as an attachment -> auto-return to scanning. */
 
-type Phase = "scan" | "resolving" | "pick" | "item" | "review" | "uploading" | "done";
+type Phase =
+  | "scan"
+  | "resolving"
+  | "pick"
+  | "item"
+  | "review"
+  | "uploading"
+  | "done"
+  | "newphotos"
+  | "describing"
+  | "aiform";
+
+const MAX_AI_PHOTOS = 4;
 type Problem =
   | { kind: "info" | "notfound"; message: string }
   | { kind: "auth" | "forbidden"; message: string }
@@ -31,6 +53,21 @@ const primaryBtn =
   "flex min-h-14 w-full items-center justify-center rounded-xl bg-amber-500 px-5 text-[17px] font-semibold text-on-accent transition active:scale-[0.98] active:bg-amber-300 disabled:opacity-50";
 const secondaryBtn =
   "flex min-h-14 w-full items-center justify-center rounded-xl border border-deck-600 bg-deck-800 px-5 text-[16px] font-medium text-deck-200 transition active:scale-[0.98] active:bg-deck-700 disabled:opacity-50";
+
+function errorText(err: unknown): string {
+  return err instanceof ApiError ? err.message : "You appear to be offline.";
+}
+
+function entityValues(e: HomeboxEntity): ItemFormValues {
+  return {
+    name: e.name,
+    description: e.description ?? "",
+    manufacturer: e.manufacturer ?? "",
+    model_number: e.model_number ?? "",
+    quantity: e.quantity ?? 0,
+    tag_ids: e.tags.map((t) => t.id),
+  };
+}
 
 async function fetchEntity(id: string): Promise<HomeboxEntitySummary> {
   const res = await fetch(`/api/v1/homebox/entities/${encodeURIComponent(id)}`);
@@ -108,6 +145,23 @@ export function Capture() {
   const upload = useAttachPhoto();
   const resetUpload = upload.reset;
 
+  // AI-assisted flows: "new item from photos" and "fill an existing item".
+  const aiOn = useAiAvailable();
+  const describe = useAiDescribe();
+  const resetDescribe = describe.reset;
+  const updateEntity = useUpdateEntity();
+  const tags = useHomeboxTags(!writesDisabled && aiOn);
+  const newPhotoInput = useRef<HTMLInputElement>(null);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [suggestion, setSuggestion] = useState<AiSuggestion | null>(null);
+  const [aiMode, setAiMode] = useState<"new" | "fill">("new");
+  const [current, setCurrent] = useState<ItemFormValues | undefined>(undefined);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [filled, setFilled] = useState(false);
+  const createdRef = useRef<HomeboxEntitySummary | null>(null);
+  const uploadedRef = useRef(0);
+
   // Native feel: no rubber-banding of the document behind the fixed screen.
   useEffect(() => {
     const el = document.documentElement;
@@ -132,6 +186,15 @@ export function Capture() {
   const backToScan = useCallback(() => {
     setItem(null);
     setFile(null);
+    setPhotos([]);
+    setSuggestion(null);
+    setCurrent(undefined);
+    setAiError(null);
+    setSaving(false);
+    setFilled(false);
+    createdRef.current = null;
+    uploadedRef.current = 0;
+    resetDescribe();
     setCandidates([]);
     setProblem(null);
     resetUpload();
@@ -139,11 +202,12 @@ export function Capture() {
     setDebouncedAsset("");
     busy.current = false;
     setPhase("scan");
-  }, [resetUpload]);
+  }, [resetUpload, resetDescribe]);
 
   const chooseItem = useCallback((entity: HomeboxEntitySummary) => {
     setItem(entity);
     setPrimary(!entity.image_id);
+    setFilled(false);
     setProblem(null);
     setPhase("item");
   }, []);
@@ -194,10 +258,10 @@ export function Capture() {
   const cameraOff = scanner.status === "unavailable" || scanner.status === "denied" || scanner.status === "error";
 
   useEffect(() => {
-    if (phase !== "done") return;
+    if (phase !== "done" || aiOn) return;
     const t = window.setTimeout(backToScan, DONE_RETURN_MS);
     return () => window.clearTimeout(t);
-  }, [phase, backToScan]);
+  }, [phase, aiOn, backToScan]);
 
   const pathQuery = useQuery({
     queryKey: ["homebox-entity-path", item?.id],
@@ -250,6 +314,136 @@ export function Capture() {
     );
   }
 
+  function onNewPhoto(e: ChangeEvent<HTMLInputElement>) {
+    const picked = e.target.files?.[0];
+    e.target.value = "";
+    if (!picked) return;
+    setAiError(null);
+    setPhotos((prev) => [...prev, picked].slice(0, MAX_AI_PHOTOS));
+    setPhase("newphotos");
+  }
+
+  function analyze(files: File[], entityId?: string) {
+    setAiError(null);
+    setPhase("describing");
+    describe.mutate(
+      { files, entityId },
+      {
+        onSuccess: (s) => {
+          setSuggestion(s);
+          setPhase("aiform");
+        },
+        onError: (err) => {
+          setAiError(errorText(err));
+          setPhase(entityId ? "done" : "newphotos");
+        },
+      },
+    );
+  }
+
+  async function startFill() {
+    if (!item || !file) return;
+    setAiError(null);
+    setPhase("describing");
+    try {
+      const full = (await fetchEntity(item.id)) as HomeboxEntity;
+      setCurrent(entityValues(full));
+    } catch (err) {
+      setAiError(errorText(err));
+      setPhase("done");
+      return;
+    }
+    setAiMode("fill");
+    analyze([file], item.id);
+  }
+
+  function startNew() {
+    setAiMode("new");
+    setPhotos([]);
+    setAiError(null);
+    newPhotoInput.current?.click();
+  }
+
+  async function saveNew(values: ItemFormValues, parentId: string | null) {
+    if (!parentId) return;
+    setSaving(true);
+    setAiError(null);
+    try {
+      if (!createdRef.current) {
+        const res = await postHomeboxBulkCreate({
+          parent_id: parentId,
+          names: [values.name],
+          description: values.description || null,
+          manufacturer: values.manufacturer || null,
+          model_number: values.model_number || null,
+          quantity: values.quantity,
+          tag_ids: values.tag_ids,
+        });
+        const row = res.results[0];
+        if (!row?.ok || !row.entity) throw new ApiError(422, row?.error ?? "HomeBox rejected the item.");
+        createdRef.current = {
+          id: row.entity.id,
+          name: row.entity.name,
+          description: "",
+          asset_id: row.entity.asset_id,
+          archived: false,
+          quantity: null,
+          entity_type: null,
+          parent: null,
+          tags: [],
+          thumbnail_id: null,
+          image_id: null,
+        };
+      }
+      const created = createdRef.current;
+      while (uploadedRef.current < photos.length) {
+        const i = uploadedRef.current;
+        await upload.attachAsync({ entityId: created.id, file: photos[i], primary: i === 0 });
+        uploadedRef.current = i + 1;
+      }
+      setItem(created);
+      setFile(photos[0] ?? null);
+      setFilled(true);
+      setSaving(false);
+      setPhase("done");
+    } catch (err) {
+      setSaving(false);
+      const created = createdRef.current;
+      setAiError(
+        created
+          ? `Item created, but a photo upload failed (${errorText(err)}). Press Save to retry the photos.`
+          : errorText(err),
+      );
+    }
+  }
+
+  function saveFill(values: ItemFormValues) {
+    if (!item || !current) return;
+    const body: Record<string, unknown> = {};
+    for (const key of ["name", "description", "manufacturer", "model_number", "quantity"] as const) {
+      if (values[key] !== current[key]) body[key] = values[key];
+    }
+    const sameTags =
+      values.tag_ids.length === current.tag_ids.length && values.tag_ids.every((t) => current.tag_ids.includes(t));
+    if (!sameTags) body.tag_ids = values.tag_ids;
+    if (Object.keys(body).length === 0) {
+      setFilled(true);
+      setPhase("done");
+      return;
+    }
+    setAiError(null);
+    updateEntity.mutate(
+      { entityId: item.id, body },
+      {
+        onSuccess: () => {
+          setFilled(true);
+          setPhase("done");
+        },
+        onError: (err) => setAiError(errorText(err)),
+      },
+    );
+  }
+
   const uploadProblem: Problem | null = upload.error
     ? upload.error.kind === "unauthorized"
       ? { kind: "auth", message: "Sign in to upload." }
@@ -291,6 +485,16 @@ export function Capture() {
         aria-label="Take photo"
         data-testid="photo-input"
         onChange={onPhoto}
+      />
+      <input
+        ref={newPhotoInput}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        aria-label="Take item photo"
+        data-testid="new-photo-input"
+        onChange={onNewPhoto}
       />
       <input
         ref={scanFileInput}
@@ -384,6 +588,11 @@ export function Capture() {
             <button type="button" className={secondaryBtn} onClick={() => scanFileInput.current?.click()}>
               Scan from photo
             </button>
+            {aiOn && !writesDisabled && (
+              <button type="button" className={secondaryBtn} onClick={startNew}>
+                Snap new item
+              </button>
+            )}
           </div>
         </>
       )}
@@ -473,6 +682,50 @@ export function Capture() {
         </Screen>
       )}
 
+      {phase === "newphotos" && (
+        <Screen>
+          <h1 className="text-[20px] font-semibold">New item photos</h1>
+          <p className="text-[15px] text-deck-400">
+            {photos.length} of {MAX_AI_PHOTOS} photos: {photos.map((p) => p.name).join(", ")}
+          </p>
+          {aiError && <ProblemBanner problem={{ kind: "info", message: aiError }} />}
+          <div className="mt-auto flex flex-col gap-3">
+            <button type="button" className={primaryBtn} disabled={photos.length === 0} onClick={() => analyze(photos)}>
+              Analyze
+            </button>
+            {photos.length < MAX_AI_PHOTOS && (
+              <button type="button" className={secondaryBtn} onClick={() => newPhotoInput.current?.click()}>
+                Add another photo
+              </button>
+            )}
+            <button type="button" className={secondaryBtn} onClick={backToScan}>
+              Cancel
+            </button>
+          </div>
+        </Screen>
+      )}
+
+      {phase === "describing" && (
+        <div className="flex flex-1 items-center justify-center text-[17px] text-deck-400" role="status">
+          Analyzing photo…
+        </div>
+      )}
+
+      {phase === "aiform" && suggestion && (
+        <Screen>
+          <AiItemForm
+            mode={aiMode}
+            suggestion={suggestion}
+            current={current}
+            tags={tags.data ?? []}
+            saving={saving || updateEntity.isPending}
+            error={aiError}
+            onSave={(values, parentId) => (aiMode === "new" ? void saveNew(values, parentId) : saveFill(values))}
+            onCancel={aiMode === "new" ? backToScan : () => setPhase("done")}
+          />
+        </Screen>
+      )}
+
       {phase === "done" && item && (
         <Screen>
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center" role="status">
@@ -481,9 +734,20 @@ export function Capture() {
             </div>
             <p className="text-[20px] font-semibold">Saved to {item.name}</p>
           </div>
+          {aiError && <ProblemBanner problem={{ kind: "info", message: aiError }} />}
+          {aiOn && !filled && !writesDisabled && file && (
+            <button type="button" className={primaryBtn} onClick={() => void startFill()}>
+              AI fill
+            </button>
+          )}
           <button type="button" className={secondaryBtn} onClick={() => setPhase("item")}>
             Add another photo
           </button>
+          {aiOn && (
+            <button type="button" className={secondaryBtn} onClick={backToScan}>
+              Done
+            </button>
+          )}
         </Screen>
       )}
     </div>

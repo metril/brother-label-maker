@@ -273,8 +273,11 @@ async def test_create_entity_posts_camelcase_body_and_omits_unset(client):
     import json
 
     assert json.loads(route.calls[0].request.content) == {
-        "name": "Cable 1", "parentId": "loc-1", "entityTypeId": "et-1",
-        "tagIds": ["t1"], "quantity": 2,
+        "name": "Cable 1",
+        "parentId": "loc-1",
+        "entityTypeId": "et-1",
+        "tagIds": ["t1"],
+        "quantity": 2,
     }
     assert json.loads(route.calls[1].request.content) == {"name": "Bare"}
     assert route.calls[0].request.headers["authorization"] == "Bearer hb_testkey"
@@ -349,3 +352,52 @@ async def test_add_attachment_multipart_and_encoded_id(client):
     assert b'name="type"\r\n\r\nphoto' in body
     assert b'name="primary"\r\n\r\ntrue' in body
     assert entity.attachments[0].id == "att1"
+
+
+@respx.mock
+async def test_update_entity_merges_into_full_put_body(client):
+    current = {
+        "id": "abc",
+        "name": "Old",
+        "description": "keep me",
+        "quantity": 2,
+        "notes": "n",
+        "purchasePrice": 9.5,
+        "parent": {"id": "loc-1", "name": "Shelf"},
+        "entityType": {"id": "et-1", "name": "Item", "isLocation": False},
+        "tags": [{"id": "t1", "name": "a"}],
+        "attachments": [],
+        "createdAt": "x",
+    }
+    respx.get(f"{API}/entities/abc").mock(return_value=httpx.Response(200, json=current))
+    put = respx.put(f"{API}/entities/abc").mock(
+        return_value=httpx.Response(200, json={**current, "name": "New"})
+    )
+    entity = await client.update_entity(
+        "abc", {"name": "New", "model_number": "X1", "tag_ids": ["t2"]}
+    )
+    import json
+
+    body = json.loads(put.calls.last.request.content)
+    assert body["name"] == "New"
+    assert body["modelNumber"] == "X1"
+    assert body["tagIds"] == ["t2"]
+    assert body["description"] == "keep me"
+    assert body["purchasePrice"] == 9.5
+    assert body["parentId"] == "loc-1"
+    assert body["entityTypeId"] == "et-1"
+    assert "createdAt" not in body and "attachments" not in body
+    assert entity.name == "New"
+
+
+@respx.mock
+async def test_update_entity_missing_and_rejected(client):
+    respx.get(f"{API}/entities/gone").mock(return_value=httpx.Response(404))
+    with pytest.raises(HomeBoxNotFoundError):
+        await client.update_entity("gone", {"name": "x"})
+    respx.get(f"{API}/entities/abc").mock(
+        return_value=httpx.Response(200, json={"id": "abc", "name": "o"})
+    )
+    respx.put(f"{API}/entities/abc").mock(return_value=httpx.Response(422, text="bad"))
+    with pytest.raises(HomeBoxValidationError):
+        await client.update_entity("abc", {"name": "x"})

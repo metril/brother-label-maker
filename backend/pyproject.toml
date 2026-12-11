@@ -32,6 +32,10 @@ dependencies = [
     # Printer bridge mutual-TLS identities (driver/bridge_identity.py); was
     # only transitive via authlib. Imported lazily, never on the USB/mock paths.
     "cryptography>=44",
+    "anthropic>=2.20.0",
+    "openai>=3.66.0",
+    "google-genai>=3.9.0",
+    "pillow-heif>=1.8.1",
 ]
 
 [project.scripts]

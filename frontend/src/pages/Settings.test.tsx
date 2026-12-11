@@ -736,4 +736,34 @@ describe("Settings page", () => {
     const runtime = await findSection("Runtime");
     expect(within(runtime).queryByText("ELS enabled")).not.toBeInTheDocument();
   });
+
+  it("AI keys are write-only: never shown, and Save sends only the typed key", async () => {
+    let body: Record<string, unknown> | null = null;
+    server.use(
+      http.get("/api/v1/settings", () =>
+        HttpResponse.json(
+          settingsWith({
+            ai_provider: { value: "anthropic", source: "db" },
+            anthropic_api_key: { set: true, source: "db" },
+          }),
+        ),
+      ),
+      http.put("/api/v1/settings", async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(defaultSettingsBody);
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<Settings />, { route: "/settings" });
+    const ai = await findSection("AI");
+    expect(within(ai).getByText("Key set.")).toBeInTheDocument();
+    const input = within(ai).getByLabelText("Claude (Anthropic) API key");
+    expect(input).toHaveValue("");
+    expect(input).toHaveAttribute("type", "password");
+    expect(within(ai).queryByLabelText("OpenAI API key")).not.toBeInTheDocument();
+    await user.type(input, "sk-ant-new");
+    await user.click(within(fieldContainer("Claude (Anthropic) API key")).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(body).toEqual({ anthropic_api_key: "sk-ant-new" }));
+  });
 });
+

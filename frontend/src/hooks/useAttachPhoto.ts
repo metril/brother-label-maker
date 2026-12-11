@@ -109,5 +109,5 @@ export function useAttachPhoto() {
     setProgress(0);
   }, [resetMutation]);
 
-  return { attach: mutation.mutate, isPending: mutation.isPending, isSuccess: mutation.isSuccess, error: mutation.error, progress, reset };
+  return { attach: mutation.mutate, attachAsync: mutation.mutateAsync, isPending: mutation.isPending, isSuccess: mutation.isSuccess, error: mutation.error, progress, reset };
 }

@@ -641,6 +641,8 @@ export interface HomeboxBulkCreateRequest {
   tag_ids?: string[];
   description?: string | null;
   quantity?: number | null;
+  manufacturer?: string | null;
+  model_number?: string | null;
   names: string[];
 }
 
@@ -747,3 +749,14 @@ export type ApiKeyCreated = S["ApiKeyCreatedOut"];
 /** POST /api/v1/auth/oidc-test (and rotate-session-secret) shapes. */
 export type OidcTestRequest = S["OidcTestIn"];
 export type OidcTestResponse = S["OidcTestOut"];
+
+// --- AI-assisted item details (router_ai.py) ---------------------------------
+
+/** POST /api/v1/ai/describe's response; `tag_ids` are already filtered to
+ * existing HomeBox tags server-side. */
+export type AiSuggestion = S["ItemSuggestion"];
+export type AiModels = S["ModelsOut"];
+export type AiTestResult = S["AiTestOut"];
+
+/** PUT /api/v1/homebox/entities/{id}: only the keys sent are changed. */
+export type HomeboxEntityUpdate = S["EntityUpdateRequest"];

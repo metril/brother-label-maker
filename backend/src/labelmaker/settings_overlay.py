@@ -61,7 +61,18 @@ _DB_KEY_PREFIX = "cfg."
 _DB_ONLY_DEFAULTS: dict[str, object] = {
     "keep_printer_awake": False,
     "keep_awake_interval_min": 5,
+    "ai_enabled": False,
+    "ai_provider": None,
+    "ai_model": None,
+    "anthropic_api_key": None,
+    "openai_api_key": None,
+    "gemini_api_key": None,
+    "openai_compat_api_key": None,
+    "ollama_url": "http://localhost:11434",
+    "openai_compat_base_url": None,
 }
+
+AiProvider = Literal["anthropic", "openai", "gemini", "ollama", "openai_compat"]
 
 
 def _http_url_no_trailing_slash(value: str, *, field_name: str) -> str:
@@ -217,6 +228,63 @@ class SettingsOverrides(BaseModel):
         le=60,
         description="Keep-awake poll interval in minutes",
     )
+    ai_enabled: bool | None = Field(
+        default=None, description="Enable AI-assisted item details from photos"
+    )
+    ai_provider: AiProvider | None = Field(
+        default=None,
+        description="Vision provider: anthropic, openai, gemini, ollama or openai_compat",
+    )
+    ai_model: str | None = Field(default=None, max_length=200, description="Model name")
+    anthropic_api_key: str | None = Field(
+        default=None, max_length=500, description="Anthropic API key (write-only; never returned)"
+    )
+    openai_api_key: str | None = Field(
+        default=None, max_length=500, description="OpenAI API key (write-only; never returned)"
+    )
+    gemini_api_key: str | None = Field(
+        default=None, max_length=500, description="Gemini API key (write-only; never returned)"
+    )
+    openai_compat_api_key: str | None = Field(
+        default=None,
+        max_length=500,
+        description="API key for an OpenAI-compatible server (write-only; optional)",
+    )
+    ollama_url: str | None = Field(
+        default=None, max_length=255, description="Ollama base URL (http/https)"
+    )
+    openai_compat_base_url: str | None = Field(
+        default=None, max_length=255, description="OpenAI-compatible server base URL (http/https)"
+    )
+
+    @field_validator("ollama_url", "openai_compat_base_url")
+    @classmethod
+    def _validate_ai_urls(cls, value: str | None, info) -> str | None:
+        if value is None:
+            return None
+        return _http_url_no_trailing_slash(value, field_name=info.field_name)
+
+    @field_validator("ai_model")
+    @classmethod
+    def _validate_ai_model(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            raise ValueError("ai_model must not be empty")
+        return value
+
+    @field_validator(
+        "anthropic_api_key", "openai_api_key", "gemini_api_key", "openai_compat_api_key"
+    )
+    @classmethod
+    def _validate_ai_keys(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            raise ValueError("API key must not be empty")
+        return value
 
     @field_validator("homebox_url")
     @classmethod
@@ -335,6 +403,15 @@ class EffectiveSettings(BaseModel):
     cors_origins: list[str]
     keep_printer_awake: bool
     keep_awake_interval_min: int
+    ai_enabled: bool
+    ai_provider: AiProvider | None
+    ai_model: str | None
+    anthropic_api_key: str | None
+    openai_api_key: str | None
+    gemini_api_key: str | None
+    openai_compat_api_key: str | None
+    ollama_url: str
+    openai_compat_base_url: str | None
 
 
 class SettingsOverlay:

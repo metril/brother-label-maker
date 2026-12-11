@@ -22,12 +22,20 @@ const item = {
   image_id: null,
 };
 
-function useHomebox(opts: { matches?: unknown[]; writes?: boolean; attach?: () => Response | Promise<Response> } = {}) {
+const AI_ROWS: Record<string, unknown> = { ai_enabled: true, ai_provider: "ollama", ai_model: "llava" };
+
+function useHomebox(
+  opts: { matches?: unknown[]; writes?: boolean; ai?: boolean; attach?: () => Response | Promise<Response> } = {},
+) {
   server.use(
     http.get("/api/v1/settings", () =>
       HttpResponse.json({
         settings: defaultSettingsBody.settings.map((row) =>
-          row.key === "homebox_writes_enabled" ? { ...row, value: opts.writes ?? true } : row,
+          row.key === "homebox_writes_enabled"
+            ? { ...row, value: opts.writes ?? true }
+            : opts.ai && row.key in AI_ROWS
+              ? { ...row, value: AI_ROWS[row.key] }
+              : row,
         ),
       }),
     ),
@@ -195,5 +203,108 @@ describe("Capture", () => {
     await user.click(await screen.findByRole("button", { name: "Scan another" }));
     expect(screen.getByLabelText("Find item")).toHaveValue("");
     expect(screen.queryByRole("button", { name: /Impact Driver/ })).not.toBeInTheDocument();
+  });
+
+  const suggestion = {
+    name: "Cordless drill",
+    description: "A yellow drill.",
+    manufacturer: "DeWalt",
+    model_number: "DCD771",
+    tag_ids: ["t1"],
+    quantity: 1,
+    notes: "",
+  };
+
+  it("hides the AI buttons when AI is not configured", async () => {
+    useHomebox();
+    renderWithProviders(<Capture />, { route: "/capture" });
+    await screen.findByLabelText("Find item");
+    expect(screen.queryByRole("button", { name: "Snap new item" })).not.toBeInTheDocument();
+  });
+
+  it("new item: pre-fills the form from the suggestion, then creates and uploads photos", async () => {
+    useHomebox({ ai: true });
+    const calls: string[] = [];
+    let createBody: Record<string, unknown> = {};
+    server.use(
+      http.post("/api/v1/ai/describe", () => {
+        calls.push("describe");
+        return HttpResponse.json(suggestion);
+      }),
+      http.get("/api/v1/homebox/tags", () => HttpResponse.json([{ id: "t1", name: "Tools" }])),
+      http.get("/api/v1/homebox/entities/tree", () =>
+        HttpResponse.json([{ id: "loc-1", name: "Garage", type: "location", children: [] }]),
+      ),
+      http.post("/api/v1/homebox/entities/bulk", async ({ request }) => {
+        calls.push("create");
+        createBody = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          results: [{ index: 0, ok: true, entity: { id: "new-1", name: "Cordless drill", asset_id: "000-9" }, error: null }],
+        });
+      }),
+      http.post("/api/v1/homebox/entities/:id/attachments", () => {
+        calls.push("upload");
+        return HttpResponse.json({ entity_id: "new-1", attachment_id: "a", primary: true });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<Capture />, { route: "/capture" });
+    await user.click(await screen.findByRole("button", { name: "Snap new item" }));
+    fireEvent.change(screen.getByTestId("new-photo-input"), {
+      target: { files: [new File(["x"], "p.jpg", { type: "image/jpeg" })] },
+    });
+    await user.click(await screen.findByRole("button", { name: "Analyze" }));
+    expect(await screen.findByLabelText("Name")).toHaveValue("Cordless drill");
+    expect(screen.getByLabelText("Manufacturer")).toHaveValue("DeWalt");
+    expect(await screen.findByRole("checkbox", { name: "Tools" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled(); // no location yet
+    await user.click(await screen.findByRole("button", { name: "Garage" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText(/Saved to Cordless drill/)).toBeInTheDocument();
+    expect(calls).toEqual(["describe", "create", "upload"]);
+    expect(createBody).toMatchObject({
+      parent_id: "loc-1",
+      names: ["Cordless drill"],
+      manufacturer: "DeWalt",
+      model_number: "DCD771",
+      tag_ids: ["t1"],
+    });
+  });
+
+  it("AI fill on an existing item keeps filled fields and fills the empty ones", async () => {
+    useHomebox({ ai: true });
+    let putBody: Record<string, unknown> | null = null;
+    server.use(
+      http.get("/api/v1/homebox/entities/:id", () =>
+        HttpResponse.json({
+          ...item,
+          description: "My own words",
+          manufacturer: "",
+          model_number: "",
+          notes: "",
+          serial_number: "",
+          children: [],
+        }),
+      ),
+      http.post("/api/v1/ai/describe", () => HttpResponse.json(suggestion)),
+      http.get("/api/v1/homebox/tags", () => HttpResponse.json([{ id: "t1", name: "Tools" }])),
+      http.put("/api/v1/homebox/entities/:id", async ({ request }) => {
+        putBody = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ ...item });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<Capture />, { route: "/capture" });
+    await openItem(user);
+    takePhoto();
+    await user.click(await screen.findByRole("button", { name: "Upload" }));
+    await user.click(await screen.findByRole("button", { name: "AI fill" }));
+    expect(await screen.findByLabelText("Description")).toHaveValue("My own words");
+    expect(screen.getByLabelText("Manufacturer")).toHaveValue("DeWalt");
+    expect(screen.getByRole("button", { name: "Use suggested description" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(putBody).not.toBeNull());
+    expect(putBody).toMatchObject({ manufacturer: "DeWalt", model_number: "DCD771", tag_ids: ["t1"] });
+    expect(putBody).not.toHaveProperty("description");
   });
 });

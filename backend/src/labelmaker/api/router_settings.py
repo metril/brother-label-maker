@@ -75,7 +75,14 @@ _FIELD_ORDER = tuple(SettingsOverrides.model_fields)
 _READONLY_FIELDS = ("data_dir", "static_dir", "oidc_verified", "oidc_redirect_uri")
 
 # Secrets: never a `value`; the row only reports whether one is set.
-_WRITE_ONLY = {"homebox_api_key", "oidc_client_secret"}
+_WRITE_ONLY = {
+    "homebox_api_key",
+    "oidc_client_secret",
+    "anthropic_api_key",
+    "openai_api_key",
+    "gemini_api_key",
+    "openai_compat_api_key",
+}
 
 
 def _settings_payload(
