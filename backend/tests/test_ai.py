@@ -76,7 +76,7 @@ def _settings(**kw):
         keep_awake_interval_min=5, ai_enabled=True, ai_provider=None, ai_model="m",
         anthropic_api_key="k", openai_api_key="k", gemini_api_key="k",
         openai_compat_api_key=None, ollama_url="http://ollama.test",
-        openai_compat_base_url="http://compat.test/v1",
+        openai_compat_base_url="http://compat.test/v1", ai_prompt=None,
     )  # fmt: skip
     base.update(kw)
     return EffectiveSettings(**base)
@@ -415,3 +415,34 @@ async def test_update_entity_blocked_when_writes_disabled(app_and_client):
     resp = await client.put("/api/v1/homebox/entities/e1", json={"name": "New"})
     assert resp.status_code == 403
     assert resp.json()["error"]["code"] == "writes_disabled"
+
+
+def test_build_prompt_override_keeps_tag_list():
+    from labelmaker.ai.schema import DEFAULT_AI_PROMPT, build_prompt
+
+    custom = build_prompt([("t1", "Tools")], None, "MY CUSTOM TEXT")
+    assert "MY CUSTOM TEXT" in custom and DEFAULT_AI_PROMPT not in custom
+    assert "ONLY ids" in custom and "t1: Tools" in custom
+    assert DEFAULT_AI_PROMPT in build_prompt([], None)
+
+
+@_CONFIGURED
+async def test_describe_route_uses_saved_prompt_and_default_endpoint(app_and_client):
+    from labelmaker.ai.schema import DEFAULT_AI_PROMPT
+
+    _, client = app_and_client
+    await _enable(client, ai_prompt="  Be terse.  ")
+    got = await client.get("/api/v1/ai/default-prompt")
+    assert got.json()["prompt"] == DEFAULT_AI_PROMPT
+    with mock_router() as mock:
+        mock.get(f"{API}/tags").mock(
+            return_value=httpx.Response(200, json=[{"id": "t1", "name": "Tools"}])
+        )
+        chat = _mock("ollama", mock)
+        resp = await client.post(
+            "/api/v1/ai/describe", files=[("files", ("a.jpg", _jpeg(), "image/jpeg"))]
+        )
+    assert resp.status_code == 200, resp.text
+    prompt = json.loads(chat.calls.last.request.content)["messages"][0]["content"]
+    assert prompt.startswith("Be terse.\n") and "t1: Tools" in prompt
+    assert DEFAULT_AI_PROMPT not in prompt

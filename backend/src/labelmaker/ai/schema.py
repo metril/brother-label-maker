@@ -17,16 +17,24 @@ class ItemSuggestion(BaseModel):
     notes: str = Field(description="What you were unsure about, empty string if nothing")
 
 
+DEFAULT_AI_PROMPT = (
+    "You are cataloguing a household/workshop inventory item from the attached photo(s).\n"
+    "Return the item's name, a short description, manufacturer, model number, quantity "
+    "and matching tags. Use empty strings for anything you cannot read or infer; "
+    "never guess model numbers."
+)
+
+
 def build_prompt(
     tags: Sequence[tuple[str, str]],
     current: dict[str, str] | None = None,
+    instructions: str | None = None,
 ) -> str:
-    """`tags` is (id, name) pairs; `current` optional existing item values."""
+    """`tags` is (id, name) pairs; `current` optional existing item values;
+    `instructions` overrides the default text (the tag/current lines stay
+    code-built so an override cannot break tag validation)."""
     lines = [
-        "You are cataloguing a household/workshop inventory item from the attached photo(s).",
-        "Return the item's name, a short description, manufacturer, model number, quantity "
-        "and matching tags. Use empty strings for anything you cannot read or infer; "
-        "never guess model numbers.",
+        (instructions or DEFAULT_AI_PROMPT),
         "For tag_ids, choose ONLY ids from this list (an empty list is fine):",
     ]
     lines += [f"{tid}: {name}" for tid, name in tags] or ["(no tags exist)"]

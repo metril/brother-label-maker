@@ -64,6 +64,7 @@ _DB_ONLY_DEFAULTS: dict[str, object] = {
     "ai_enabled": False,
     "ai_provider": None,
     "ai_model": None,
+    "ai_prompt": None,
     "anthropic_api_key": None,
     "openai_api_key": None,
     "gemini_api_key": None,
@@ -236,6 +237,11 @@ class SettingsOverrides(BaseModel):
         description="Vision provider: anthropic, openai, gemini, ollama or openai_compat",
     )
     ai_model: str | None = Field(default=None, max_length=200, description="Model name")
+    ai_prompt: str | None = Field(
+        default=None,
+        max_length=4000,
+        description="Custom AI instructions (null/empty = built-in default)",
+    )
     anthropic_api_key: str | None = Field(
         default=None, max_length=500, description="Anthropic API key (write-only; never returned)"
     )
@@ -263,6 +269,13 @@ class SettingsOverrides(BaseModel):
         if value is None:
             return None
         return _http_url_no_trailing_slash(value, field_name=info.field_name)
+
+    @field_validator("ai_prompt")
+    @classmethod
+    def _validate_ai_prompt(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip() or None
 
     @field_validator("ai_model")
     @classmethod
@@ -406,6 +419,7 @@ class EffectiveSettings(BaseModel):
     ai_enabled: bool
     ai_provider: AiProvider | None
     ai_model: str | None
+    ai_prompt: str | None
     anthropic_api_key: str | None
     openai_api_key: str | None
     gemini_api_key: str | None

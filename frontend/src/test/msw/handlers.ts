@@ -585,6 +585,7 @@ export const defaultSettingsBody: SettingsResponse = {
     settingsRow("ai_enabled", false),
     settingsRow("ai_provider", null),
     settingsRow("ai_model", null),
+    settingsRow("ai_prompt", null),
     { key: "anthropic_api_key", set: false, source: "default", editable: true },
     { key: "openai_api_key", set: false, source: "default", editable: true },
     { key: "gemini_api_key", set: false, source: "default", editable: true },
@@ -599,6 +600,10 @@ export const bridgeIdentityHandler = http.get("/api/v1/printer/bridge-identity",
     cert_pem: "-----BEGIN CERTIFICATE-----\nAPPCERT\n-----END CERTIFICATE-----\n",
     fingerprint: "ab12cd34",
   }),
+);
+
+export const aiDefaultPromptHandler = http.get("/api/v1/ai/default-prompt", () =>
+  HttpResponse.json({ prompt: "DEFAULT PROMPT" }),
 );
 
 export const getSettingsHandler = http.get("/api/v1/settings", () => HttpResponse.json(defaultSettingsBody));
@@ -688,6 +693,7 @@ export const defaultHandlers = [
   authMeNoneHandler,
   authLogoutHandler,
   getSettingsHandler,
+  aiDefaultPromptHandler,
   putSettingsHandler,
   listApiKeysHandler,
   createApiKeyHandler,

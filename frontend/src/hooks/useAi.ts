@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getAiModels, postAiDescribe, postAiTest, putHomeboxEntity } from "../api/client";
+import { getAiModels, getDefaultAiPrompt, postAiDescribe, postAiTest, putHomeboxEntity } from "../api/client";
 import type { HomeboxEntityUpdate } from "../api/types";
 import { isAiAvailable } from "../lib/ai";
 import { ENTITY_QUERY_KEY } from "./useAttachPhoto";
@@ -27,6 +27,11 @@ export function useAiModels(provider: string | null, enabled: boolean) {
     staleTime: 60_000,
     retry: false,
   });
+}
+
+/** GET /api/v1/ai/default-prompt (static; cached for the session). */
+export function useDefaultAiPrompt() {
+  return useQuery({ queryKey: ["ai-default-prompt"], queryFn: getDefaultAiPrompt, staleTime: Infinity });
 }
 
 export function useAiTest() {

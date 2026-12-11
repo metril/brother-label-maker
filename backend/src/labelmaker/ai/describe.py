@@ -16,11 +16,12 @@ async def describe_photos(
     photos: Sequence[bytes],
     tags: Sequence[tuple[str, str]],
     current: dict[str, str] | None = None,
+    instructions: str | None = None,
 ) -> ItemSuggestion:
     """`photos` are raw uploads (any supported type); raises ValueError for
     an undecodable one, AIError for provider failures."""
     prepared = [await anyio.to_thread.run_sync(prepare_image, p) for p in photos]
-    suggestion = await provider.describe(prepared, build_prompt(tags, current))
+    suggestion = await provider.describe(prepared, build_prompt(tags, current, instructions))
     valid = {tid for tid, _ in tags}
     suggestion.tag_ids = [t for t in dict.fromkeys(suggestion.tag_ids) if t in valid]
     suggestion.quantity = max(1, suggestion.quantity)

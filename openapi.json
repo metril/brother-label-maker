@@ -713,6 +713,19 @@
         "title": "CsvUploadOut",
         "type": "object"
       },
+      "DefaultPromptOut": {
+        "properties": {
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "title": "DefaultPromptOut",
+        "type": "object"
+      },
       "Entity": {
         "description": "repo.EntityOut -- the full single-entity shape (label-relevant\nsubset; purchase/sold/warranty fields deliberately unmodeled).",
         "properties": {
@@ -3061,6 +3074,19 @@
             "description": "Model name",
             "title": "Ai Model"
           },
+          "ai_prompt": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Custom AI instructions (null/empty = built-in default)",
+            "title": "Ai Prompt"
+          },
           "ai_provider": {
             "anyOf": [
               {
@@ -3660,6 +3686,47 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/ai/default-prompt": {
+      "get": {
+        "description": "The instruction text used when no custom prompt is saved.",
+        "operationId": "default_prompt_api_v1_ai_default_prompt_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefaultPromptOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "auth_required"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Built-in AI prompt",
+        "tags": [
+          "ai"
+        ],
+        "x-required-scope": "read"
+      }
+    },
     "/api/v1/ai/describe": {
       "post": {
         "description": "Uploads 1-4 photos (jpeg/png/webp/heic/heif); existing HomeBox tags\nare the only tags the model may pick. Pass `entity_id` to give the model\nthe item's current values as context. Nothing is saved.",

@@ -756,6 +756,7 @@ export type OidcTestResponse = S["OidcTestOut"];
  * existing HomeBox tags server-side. */
 export type AiSuggestion = S["ItemSuggestion"];
 export type AiModels = S["ModelsOut"];
+export type AiDefaultPrompt = S["DefaultPromptOut"];
 export type AiTestResult = S["AiTestOut"];
 
 /** PUT /api/v1/homebox/entities/{id}: only the keys sent are changed. */

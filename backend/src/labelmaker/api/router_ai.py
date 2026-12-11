@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from labelmaker.ai.describe import describe_photos
 from labelmaker.ai.errors import AIError
 from labelmaker.ai.providers.base import PROVIDERS, get_provider
-from labelmaker.ai.schema import ItemSuggestion
+from labelmaker.ai.schema import DEFAULT_AI_PROMPT, ItemSuggestion
 from labelmaker.api.deps import HomeBoxDep, SettingsDep
 from labelmaker.api.errors import ApiError, err
 from labelmaker.api.router_homebox import MAX_PHOTO_BYTES, _proxy, _sniff_image
@@ -103,11 +103,26 @@ async def describe(
             "model_number": entity.model_number,
         }
     try:
-        return await describe_photos(provider, photos, tags, current)
+        return await describe_photos(provider, photos, tags, current, eff.ai_prompt)
     except AIError as exc:
         raise _to_api_error(exc) from exc
     except ValueError as exc:
         raise ApiError(422, "validation_error", str(exc)) from exc
+
+
+class DefaultPromptOut(BaseModel):
+    prompt: str
+
+
+@router.get(
+    "/default-prompt",
+    response_model=DefaultPromptOut,
+    summary="Built-in AI prompt",
+    responses=err(401),
+)
+async def default_prompt() -> DefaultPromptOut:
+    """The instruction text used when no custom prompt is saved."""
+    return DefaultPromptOut(prompt=DEFAULT_AI_PROMPT)
 
 
 @router.get(

@@ -317,6 +317,7 @@ AI vision: suggest item details from photos; provider models and test.
 | Method | Path | Summary | Auth | Success | Errors |
 |---|---|---|---|---|---|
 | POST | `/api/v1/ai/describe` | Suggest item details from photos | write key or session | 200 | 409, 413, 415, 422, 429, 502, 503 |
+| GET | `/api/v1/ai/default-prompt` | Built-in AI prompt | read key or session | 200 | 401 |
 | GET | `/api/v1/ai/models` | List a provider's models | read key or session | 200 | 422, 429, 502 |
 | POST | `/api/v1/ai/test` | Test the AI provider connection | write key or session | 200 | 422, 429, 502 |
 

@@ -21,7 +21,7 @@ import {
 import { HOMEBOX_SETTINGS_QUERY_KEY, useHomeboxSettingsQuery } from "../hooks/useHomeboxSettings";
 import { useBridgeIdentity } from "../hooks/useBridgeIdentity";
 import { SETTINGS_QUERY_KEY, useSettingsQuery, useUpdateSettings } from "../hooks/useSettings";
-import { useAiModels, useAiTest } from "../hooks/useAi";
+import { useAiModels, useAiTest, useDefaultAiPrompt } from "../hooks/useAi";
 import { AI_PROVIDERS } from "../lib/ai";
 
 const SECONDARY_BUTTON_CLASS =
@@ -822,6 +822,48 @@ function AiModelField({ rows, provider, ready }: { rows: SettingRow[]; provider:
   );
 }
 
+function AiPromptField({ rows }: { rows: SettingRow[] }) {
+  const row = findRow(rows, "ai_prompt");
+  const saved = typeof row?.value === "string" ? row.value : null;
+  const defaultPrompt = useDefaultAiPrompt();
+  const mutation = useUpdateSettings();
+  const baseline = saved ?? defaultPrompt.data?.prompt ?? "";
+  const [text, setText] = useState<string | null>(null);
+  const shown = text ?? baseline;
+
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between">
+        <label htmlFor="ai-prompt" className={fieldLabelText}>
+          AI prompt
+        </label>
+        {row && <ProvenanceBadge source={row.source} />}
+      </div>
+      <Textarea id="ai-prompt" value={shown} onChange={setText} rows={7} maxLength={4000} ariaLabel="AI prompt" />
+      <p className={helpText}>Your tag list and the item&apos;s current values are added automatically.</p>
+      <div className="mt-2 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => mutation.mutate({ ai_prompt: shown.trim() }, { onSuccess: () => setText(null) })}
+          disabled={mutation.isPending || shown.trim() === "" || shown === baseline}
+          className={primaryButtonClass}
+        >
+          Save
+        </button>
+        <button
+          type="button"
+          onClick={() => mutation.mutate({ ai_prompt: null }, { onSuccess: () => setText(null) })}
+          disabled={mutation.isPending || saved === null}
+          className={SECONDARY_BUTTON_CLASS}
+        >
+          Reset to default
+        </button>
+      </div>
+      <SettingErrorText mutation={mutation} />
+    </div>
+  );
+}
+
 function AiSection({ rows }: { rows: SettingRow[] }) {
   const providerRow = findRow(rows, "ai_provider");
   const provider = typeof providerRow?.value === "string" ? providerRow.value : "";
@@ -891,6 +933,7 @@ function AiSection({ rows }: { rows: SettingRow[] }) {
           </>
         )}
         {def && <AiModelField rows={rows} provider={provider} ready={configured} />}
+        <AiPromptField rows={rows} />
         {def && (
           <div>
             <button type="button" onClick={() => test.mutate()} disabled={!configured || test.isPending} className={SECONDARY_BUTTON_CLASS}>

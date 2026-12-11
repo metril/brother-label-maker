@@ -1,4 +1,5 @@
 import type {
+  AiDefaultPrompt,
   AiModels,
   AiSuggestion,
   AiTestResult,
@@ -533,6 +534,11 @@ export function postAiDescribe(files: File[], entityId?: string): Promise<AiSugg
 export function getAiModels(provider?: string): Promise<AiModels> {
   const qs = provider ? `?provider=${encodeURIComponent(provider)}` : "";
   return request<AiModels>(`/ai/models${qs}`);
+}
+
+/** GET /api/v1/ai/default-prompt -- the built-in instruction text. */
+export function getDefaultAiPrompt(): Promise<AiDefaultPrompt> {
+  return request<AiDefaultPrompt>("/ai/default-prompt");
 }
 
 /** POST /api/v1/ai/test */
