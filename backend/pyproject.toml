@@ -3,7 +3,7 @@ name = "labelmaker"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
-    "pydantic>=2.14.3",
+    "pydantic>=2.14.4",
     "pillow>=10",
     "packbits",
     "pyusb>=1.2",
