@@ -765,5 +765,38 @@ describe("Settings page", () => {
     await user.click(within(fieldContainer("Claude (Anthropic) API key")).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(body).toEqual({ anthropic_api_key: "sk-ant-new" }));
   });
+
+  it("AI prompt: shows default, saves an edit, and resets to default", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    server.use(
+      http.get("/api/v1/settings", () =>
+        HttpResponse.json(settingsWith({ ai_prompt: { value: "custom text", source: "db" } })),
+      ),
+      http.put("/api/v1/settings", async ({ request }) => {
+        bodies.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json(settingsWith({ ai_prompt: { value: "custom text", source: "db" } }));
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<Settings />, { route: "/settings" });
+    const ai = await findSection("AI");
+    const box = within(ai).getByLabelText("AI prompt");
+    await waitFor(() => expect(box).toHaveValue("custom text"));
+    await user.clear(box);
+    await user.type(box, "new prompt");
+    await user.click(within(fieldContainer("AI prompt")).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(bodies[0]).toEqual({ ai_prompt: "new prompt" }));
+    const reset = within(ai).getByRole("button", { name: "Reset to default" });
+    await waitFor(() => expect(reset).toBeEnabled());
+    await user.click(reset);
+    await waitFor(() => expect(bodies[1]).toEqual({ ai_prompt: null }));
+  });
+
+  it("AI prompt: prefills the built-in default when nothing is saved", async () => {
+    renderWithProviders(<Settings />, { route: "/settings" });
+    const ai = await findSection("AI");
+    await waitFor(() => expect(within(ai).getByLabelText("AI prompt")).toHaveValue("DEFAULT PROMPT"));
+    expect(within(ai).getByRole("button", { name: "Reset to default" })).toBeDisabled();
+  });
 });
 

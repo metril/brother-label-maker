@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/ai/default-prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Built-in AI prompt
+         * @description The instruction text used when no custom prompt is saved.
+         */
+        get: operations["default_prompt_api_v1_ai_default_prompt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/describe": {
         parameters: {
             query?: never;
@@ -1576,6 +1596,11 @@ export interface components {
                 [key: string]: string;
             }[];
         };
+        /** DefaultPromptOut */
+        DefaultPromptOut: {
+            /** Prompt */
+            prompt: string;
+        };
         /**
          * Entity
          * @description repo.EntityOut -- the full single-entity shape (label-relevant
@@ -2624,6 +2649,11 @@ export interface components {
              */
             ai_model?: string | null;
             /**
+             * Ai Prompt
+             * @description Custom AI instructions (null/empty = built-in default)
+             */
+            ai_prompt?: string | null;
+            /**
              * Ai Provider
              * @description Vision provider: anthropic, openai, gemini, ollama or openai_compat
              */
@@ -2896,6 +2926,35 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    default_prompt_api_v1_ai_default_prompt_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefaultPromptOut"];
+                };
+            };
+            /** @description auth_required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     describe_api_v1_ai_describe_post: {
         parameters: {
             query?: never;

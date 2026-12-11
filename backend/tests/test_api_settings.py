@@ -38,6 +38,7 @@ _EXPECTED_ROW_KEYS = {
     "ai_enabled",
     "ai_provider",
     "ai_model",
+    "ai_prompt",
     "anthropic_api_key",
     "openai_api_key",
     "gemini_api_key",
@@ -379,3 +380,12 @@ async def test_put_unknown_field_message_names_field_without_echoing_values(clie
     assert err["code"] == "validation_error"
     assert "bogus_field" in err["message"]
     assert "leak_me_plant" not in resp.text
+
+
+async def test_put_ai_prompt_empty_resets_and_too_long_is_422(client):
+    ok = await client.put("/api/v1/settings", json={"ai_prompt": "  hi  "})
+    assert _rows_by_key(ok.json())["ai_prompt"]["value"] == "hi"
+    cleared = await client.put("/api/v1/settings", json={"ai_prompt": "   "})
+    assert _rows_by_key(cleared.json())["ai_prompt"]["source"] == "default"
+    long = await client.put("/api/v1/settings", json={"ai_prompt": "x" * 4001})
+    assert long.status_code == 422
