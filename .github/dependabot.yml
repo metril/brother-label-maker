@@ -12,3 +12,8 @@ updates:
     directory: /frontend
     schedule:
       interval: weekly
+    ignore:
+      # jsdom >=31 breaks vitest's jsdom compat layer (multipart uploads in
+      # tests). Remove once vitest supports jsdom 31.
+      - dependency-name: jsdom
+        update-types: ["version-update:semver-major"]
