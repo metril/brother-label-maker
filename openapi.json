@@ -1,6 +1,29 @@
 {
   "components": {
     "schemas": {
+      "AiTestOut": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "model_count": {
+            "title": "Model Count",
+            "type": "integer"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "model_count",
+          "message"
+        ],
+        "title": "AiTestOut",
+        "type": "object"
+      },
       "ApiKeyCreate": {
         "properties": {
           "name": {
@@ -263,6 +286,35 @@
         "title": "AuthUserOut",
         "type": "object"
       },
+      "Body_describe_api_v1_ai_describe_post": {
+        "properties": {
+          "entity_id": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Id"
+          },
+          "files": {
+            "items": {
+              "contentMediaType": "application/octet-stream",
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "title": "Body_describe_api_v1_ai_describe_post",
+        "type": "object"
+      },
       "Body_upload_entity_photo_api_v1_homebox_entities__entity_id__attachments_post": {
         "properties": {
           "file": {
@@ -355,6 +407,30 @@
               }
             ],
             "title": "Entity Type Id"
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer"
+          },
+          "model_number": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Number"
           },
           "names": {
             "items": {
@@ -939,6 +1015,103 @@
           }
         },
         "title": "EntityTypeSummary",
+        "type": "object"
+      },
+      "EntityUpdateRequest": {
+        "description": "Partial update: only fields sent are changed (the client merges them\ninto the entity's current state, since HomeBox's PUT replaces fully).",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer"
+          },
+          "model_number": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Number"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "tag_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag Ids"
+          }
+        },
+        "title": "EntityUpdateRequest",
         "type": "object"
       },
       "ErrorBody": {
@@ -1604,6 +1777,59 @@
         "title": "ImageUploadResponse",
         "type": "object"
       },
+      "ItemSuggestion": {
+        "properties": {
+          "description": {
+            "description": "One or two plain sentences describing the item",
+            "title": "Description",
+            "type": "string"
+          },
+          "manufacturer": {
+            "description": "Brand or manufacturer, empty string if unknown",
+            "title": "Manufacturer",
+            "type": "string"
+          },
+          "model_number": {
+            "description": "Model number, empty string if not visible",
+            "title": "Model Number",
+            "type": "string"
+          },
+          "name": {
+            "description": "Short item name, max 80 characters",
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "description": "What you were unsure about, empty string if nothing",
+            "title": "Notes",
+            "type": "string"
+          },
+          "quantity": {
+            "description": "Number of identical items visible, at least 1",
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "tag_ids": {
+            "description": "Ids of matching tags from the provided list only",
+            "items": {
+              "type": "string"
+            },
+            "title": "Tag Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "manufacturer",
+          "model_number",
+          "tag_ids",
+          "quantity",
+          "notes"
+        ],
+        "title": "ItemSuggestion",
+        "type": "object"
+      },
       "JobCreatedOut": {
         "properties": {
           "job_id": {
@@ -1859,6 +2085,27 @@
           "params_schema"
         ],
         "title": "LabelTypeInfo",
+        "type": "object"
+      },
+      "ModelsOut": {
+        "properties": {
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "models"
+        ],
+        "title": "ModelsOut",
         "type": "object"
       },
       "NamedRef": {
@@ -2789,6 +3036,63 @@
         "additionalProperties": false,
         "description": "PUT /api/settings' request body: a partial map of `{field: value}`\n(every field optional) plus, via `model_fields_set`, the record of\nWHICH fields a caller actually touched -- `SettingsOverlay.set_many`\nreads that (not `is not None`) to tell \"omitted, leave alone\" apart\nfrom \"explicitly sent null, clear the override\". `extra=\"forbid\"`\nturns an unknown key into a pydantic ValidationError (surfaced as a\n422 by the router) instead of being silently ignored.\n\nField types mirror `AppConfig`'s own Literals/constraints exactly,\nwith two deliberate additions: `els_tape_mm` gets real bounds here\n(AppConfig's own field has none) since this is the one place a human\ntypes the number directly, and the two DB-only fields\n(`keep_printer_awake`/`keep_awake_interval_min`) have no `AppConfig`\ncounterpart at all.",
         "properties": {
+          "ai_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Enable AI-assisted item details from photos",
+            "title": "Ai Enabled"
+          },
+          "ai_model": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Model name",
+            "title": "Ai Model"
+          },
+          "ai_provider": {
+            "anyOf": [
+              {
+                "enum": [
+                  "anthropic",
+                  "openai",
+                  "gemini",
+                  "ollama",
+                  "openai_compat"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vision provider: anthropic, openai, gemini, ollama or openai_compat",
+            "title": "Ai Provider"
+          },
+          "anthropic_api_key": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Anthropic API key (write-only; never returned)",
+            "title": "Anthropic Api Key"
+          },
           "auth_mode": {
             "anyOf": [
               {
@@ -2846,6 +3150,19 @@
             ],
             "description": "Tape width (mm) ELS labels are rendered for",
             "title": "Els Tape Mm"
+          },
+          "gemini_api_key": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Gemini API key (write-only; never returned)",
+            "title": "Gemini Api Key"
           },
           "homebox_api_key": {
             "anyOf": [
@@ -2962,6 +3279,58 @@
             ],
             "description": "Space-separated OIDC scopes; must include openid",
             "title": "Oidc Scopes"
+          },
+          "ollama_url": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ollama base URL (http/https)",
+            "title": "Ollama Url"
+          },
+          "openai_api_key": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "OpenAI API key (write-only; never returned)",
+            "title": "Openai Api Key"
+          },
+          "openai_compat_api_key": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "API key for an OpenAI-compatible server (write-only; optional)",
+            "title": "Openai Compat Api Key"
+          },
+          "openai_compat_base_url": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "OpenAI-compatible server base URL (http/https)",
+            "title": "Openai Compat Base Url"
           },
           "printer_bit_order": {
             "anyOf": [
@@ -3291,6 +3660,259 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/ai/describe": {
+      "post": {
+        "description": "Uploads 1-4 photos (jpeg/png/webp/heic/heif); existing HomeBox tags\nare the only tags the model may pick. Pass `entity_id` to give the model\nthe item's current values as context. Nothing is saved.",
+        "operationId": "describe_api_v1_ai_describe_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_describe_api_v1_ai_describe_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemSuggestion"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "payload_too_large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "unsupported_media_type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "validation_error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "rate_limited"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "upstream_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "service_unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Suggest item details from photos",
+        "tags": [
+          "ai"
+        ],
+        "x-required-scope": "write"
+      }
+    },
+    "/api/v1/ai/models": {
+      "get": {
+        "description": "Uses the saved key/URL for that provider (save them first).",
+        "operationId": "list_models_api_v1_ai_models_get",
+        "parameters": [
+          {
+            "description": "Defaults to the saved provider",
+            "in": "query",
+            "name": "provider",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Defaults to the saved provider",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "validation_error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "rate_limited"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "upstream_error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "List a provider's models",
+        "tags": [
+          "ai"
+        ],
+        "x-required-scope": "read"
+      }
+    },
+    "/api/v1/ai/test": {
+      "post": {
+        "description": "Lists the saved provider's models to prove the key/URL work.",
+        "operationId": "test_connection_api_v1_ai_test_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiTestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "validation_error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "rate_limited"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "upstream_error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Test the AI provider connection",
+        "tags": [
+          "ai"
+        ],
+        "x-required-scope": "write"
+      }
+    },
     "/api/v1/api-keys": {
       "get": {
         "description": "Active keys, newest first. Plaintext is never returned here.",
@@ -4982,6 +5604,106 @@
           "homebox"
         ],
         "x-required-scope": "read"
+      },
+      "put": {
+        "description": "Change the sent fields of an existing entity; the rest is preserved.",
+        "operationId": "update_entity_api_v1_homebox_entities__entity_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntityUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entity"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "validation_error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "upstream_error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "service_unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "summary": "Update a HomeBox entity",
+        "tags": [
+          "homebox"
+        ],
+        "x-required-scope": "write"
       }
     },
     "/api/v1/homebox/entities/{entity_id}/attachments": {
@@ -7315,6 +8037,10 @@
     {
       "description": "Proxy to a configured HomeBox server (entities, tags, bulk create).",
       "name": "homebox"
+    },
+    {
+      "description": "AI vision: suggest item details from photos; provider models and test.",
+      "name": "ai"
     },
     {
       "description": "HomeBox External Label Service endpoint; unauthenticated by design.",

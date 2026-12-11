@@ -32,6 +32,10 @@ export function useUpdateSettings() {
           void queryClient.invalidateQueries({ queryKey: [key] });
         }
       }
+      // Provider keys/URLs change which models the AI dropdown can list.
+      if (Object.keys(partial).some((key) => /^(ai_|anthropic_|openai_|gemini_|ollama_)/.test(key))) {
+        void queryClient.invalidateQueries({ queryKey: ["ai-models"] });
+      }
     },
   });
 }

@@ -300,6 +300,7 @@ Proxy to a configured HomeBox server (entities, tags, bulk create).
 | GET | `/api/v1/homebox/entities` | List HomeBox entities | read key or session | 200 | 404, 422, 502, 503 |
 | GET | `/api/v1/homebox/entities/tree` | Get the HomeBox location tree | read key or session | 200 | 404, 422, 502, 503 |
 | GET | `/api/v1/homebox/entities/{entity_id}` | Get a HomeBox entity | read key or session | 200 | 404, 422, 502, 503 |
+| PUT | `/api/v1/homebox/entities/{entity_id}` | Update a HomeBox entity | write key or session | 200 | 403, 404, 422, 502, 503 |
 | GET | `/api/v1/homebox/entities/{entity_id}/path` | Get an entity's location path | read key or session | 200 | 404, 422, 502, 503 |
 | GET | `/api/v1/homebox/assets/{asset_id}` | Find entities by asset id | read key or session | 200 | 404, 422, 502, 503 |
 | POST | `/api/v1/homebox/entities/bulk` | Bulk-create HomeBox entities | write key or session | 200 | 403, 404, 422, 502, 503 |
@@ -308,6 +309,16 @@ Proxy to a configured HomeBox server (entities, tags, bulk create).
 | GET | `/api/v1/homebox/entity-types` | List HomeBox entity types | read key or session | 200 | 403, 404, 422, 502, 503 |
 | GET | `/api/v1/homebox/settings` | Get HomeBox QR settings | read key or session | 200 | 500 |
 | PUT | `/api/v1/homebox/settings` | Update HomeBox QR settings | write key or session | 200 | 422 |
+
+### ai
+
+AI vision: suggest item details from photos; provider models and test.
+
+| Method | Path | Summary | Auth | Success | Errors |
+|---|---|---|---|---|---|
+| POST | `/api/v1/ai/describe` | Suggest item details from photos | write key or session | 200 | 409, 413, 415, 422, 429, 502, 503 |
+| GET | `/api/v1/ai/models` | List a provider's models | read key or session | 200 | 422, 429, 502 |
+| POST | `/api/v1/ai/test` | Test the AI provider connection | write key or session | 200 | 422, 429, 502 |
 
 ### els
 

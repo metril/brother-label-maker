@@ -582,6 +582,15 @@ export const defaultSettingsBody: SettingsResponse = {
     settingsRow("els_enabled", false, "default", false),
     settingsRow("data_dir", "./data", "default", false),
     settingsRow("cors_origins", ["http://localhost:5173"]),
+    settingsRow("ai_enabled", false),
+    settingsRow("ai_provider", null),
+    settingsRow("ai_model", null),
+    { key: "anthropic_api_key", set: false, source: "default", editable: true },
+    { key: "openai_api_key", set: false, source: "default", editable: true },
+    { key: "gemini_api_key", set: false, source: "default", editable: true },
+    { key: "openai_compat_api_key", set: false, source: "default", editable: true },
+    settingsRow("ollama_url", "http://localhost:11434"),
+    settingsRow("openai_compat_base_url", null),
   ],
 };
 
@@ -607,7 +616,7 @@ export const putSettingsHandler = http.put("/api/v1/settings", async ({ request 
     if (!(row.key in body)) return row;
     const posted = body[row.key]!;
     const source: SettingsSource = posted === null ? "default" : "db";
-    if (row.key === "homebox_api_key" || row.key === "oidc_client_secret") {
+    if (row.key === "homebox_api_key" || row.key === "oidc_client_secret" || row.key.endsWith("_api_key")) {
       return { key: row.key, set: posted !== null, source, editable: true };
     }
     return { ...row, value: posted, source };
