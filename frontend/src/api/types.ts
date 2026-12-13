@@ -659,13 +659,6 @@ export interface HomeboxBulkCreateResponse {
   results: HomeboxBulkRowResult[];
 }
 
-/** POST /api/v1/homebox/entities/{id}/attachments' response. */
-export interface HomeboxAttachmentResponse {
-  entity_id: string;
-  attachment_id: string | null;
-  primary: boolean;
-}
-
 /** GET/PUT /api/v1/homebox/settings -- `qr_base_url` is the stored override
  * (null when unset); `effective_qr_base_url` already falls back to
  * `config.homebox_url` server-side (see router_homebox.py's
@@ -749,15 +742,3 @@ export type ApiKeyCreated = S["ApiKeyCreatedOut"];
 /** POST /api/v1/auth/oidc-test (and rotate-session-secret) shapes. */
 export type OidcTestRequest = S["OidcTestIn"];
 export type OidcTestResponse = S["OidcTestOut"];
-
-// --- AI-assisted item details (router_ai.py) ---------------------------------
-
-/** POST /api/v1/ai/describe's response; `tag_ids` are already filtered to
- * existing HomeBox tags server-side. */
-export type AiSuggestion = S["ItemSuggestion"];
-export type AiModels = S["ModelsOut"];
-export type AiDefaultPrompt = S["DefaultPromptOut"];
-export type AiTestResult = S["AiTestOut"];
-
-/** PUT /api/v1/homebox/entities/{id}: only the keys sent are changed. */
-export type HomeboxEntityUpdate = S["EntityUpdateRequest"];

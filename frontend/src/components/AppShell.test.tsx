@@ -441,31 +441,14 @@ describe("AppShell -- tray-only rail, and the preview deck nested in the middle 
 });
 
 describe("AppShell Capture nav link", () => {
-  it("renders the Capture link when HomeBox is enabled", async () => {
+  it("has no Capture link", async () => {
     server.use(homeboxStatusConfiguredHandler);
     renderWithProviders(
       <AppShell>
         <div>designer content</div>
       </AppShell>,
     );
-    expect(await screen.findByRole("link", { name: "Capture" })).toHaveAttribute("href", "/capture");
-  });
-
-  it("does not render the Capture link when HomeBox is disabled", async () => {
-    let served = false;
-    server.use(
-      http.get("/api/v1/homebox/status", () => {
-        served = true;
-        return HttpResponse.json({ configured: false, reachable: false, healthy: false, version: null, error: null });
-      }),
-    );
-    renderWithProviders(
-      <AppShell>
-        <div>designer content</div>
-      </AppShell>,
-    );
-    await screen.findByText("designer content");
-    await waitFor(() => expect(served).toBe(true));
+    await screen.findByRole("link", { name: "HomeBox" });
     expect(screen.queryByRole("link", { name: "Capture" })).not.toBeInTheDocument();
   });
 });

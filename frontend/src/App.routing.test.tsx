@@ -19,6 +19,18 @@ afterEach(() => {
 });
 
 describe("App routing (task 2.13)", () => {
+  it("/capture is an unknown route: the shell renders and no capture page appears", async () => {
+    window.history.pushState({}, "", "/capture");
+    try {
+      render(<App />);
+      expect(await screen.findByText("Label Studio")).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Capture" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Text" })).not.toBeInTheDocument();
+    } finally {
+      window.history.pushState({}, "", "/");
+    }
+  });
+
   it("the primary nav links navigate between Design/Presets/History and mark the active route with aria-current", async () => {
     const user = userEvent.setup();
     render(<App />);
