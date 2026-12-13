@@ -588,16 +588,6 @@ export interface HomeboxEntitySummary {
   image_id: string | null;
 }
 
-/** Mirrors homebox/client.py's Entity (GET /api/v1/homebox/entities/{id}) --
- * every EntitySummary field plus the single-entity extras. */
-export interface HomeboxEntity extends HomeboxEntitySummary {
-  serial_number: string;
-  model_number: string;
-  manufacturer: string;
-  notes: string;
-  children: HomeboxEntitySummary[];
-}
-
 /** Mirrors homebox/client.py's EntityPage -- GET /api/v1/homebox/entities'
  * response. */
 export interface HomeboxEntityPage {
