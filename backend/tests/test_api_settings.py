@@ -35,16 +35,6 @@ _EXPECTED_ROW_KEYS = {
     "session_cookie_secure",
     "cors_origins",
     "els_enabled",
-    "ai_enabled",
-    "ai_provider",
-    "ai_model",
-    "ai_prompt",
-    "anthropic_api_key",
-    "openai_api_key",
-    "gemini_api_key",
-    "openai_compat_api_key",
-    "ollama_url",
-    "openai_compat_base_url",
     "data_dir",
     "static_dir",
     "oidc_verified",
@@ -251,18 +241,14 @@ async def test_put_422_never_echoes_key_value_for_a_typo_d_field_name(client):
     # extra_forbidden: pydantic's own ValidationError.errors() includes the
     # rejected input_value for this error too -- error_message()'s
     # str(exc) form would embed it, echoing the sentinel back into detail.
-    resp = await client.put(
-        "/api/v1/settings", json={"homebox_apikey": _SENTINEL_KEY}
-    )
+    resp = await client.put("/api/v1/settings", json={"homebox_apikey": _SENTINEL_KEY})
     assert resp.status_code == 422
     assert _SENTINEL_KEY not in resp.text
 
 
 async def test_put_422_never_echoes_key_value_for_wrong_json_type(client):
     # string_type: a list instead of a string for homebox_api_key.
-    resp = await client.put(
-        "/api/v1/settings", json={"homebox_api_key": [_SENTINEL_KEY]}
-    )
+    resp = await client.put("/api/v1/settings", json={"homebox_api_key": [_SENTINEL_KEY]})
     assert resp.status_code == 422
     assert _SENTINEL_KEY not in resp.text
 
@@ -270,9 +256,7 @@ async def test_put_422_never_echoes_key_value_for_wrong_json_type(client):
 async def test_put_422_never_echoes_key_value_for_a_too_long_key(client):
     # string_too_long: max_length=500 on homebox_api_key.
     too_long_key = _SENTINEL_KEY + ("x" * 500)
-    resp = await client.put(
-        "/api/v1/settings", json={"homebox_api_key": too_long_key}
-    )
+    resp = await client.put("/api/v1/settings", json={"homebox_api_key": too_long_key})
     assert resp.status_code == 422
     assert _SENTINEL_KEY not in resp.text
 
@@ -339,9 +323,7 @@ async def test_put_homebox_url_and_key_together_builds_and_closes_old_client(app
     assert second_client.base_url == "https://hb4.test"
     assert first_client._client.is_closed is True
 
-    resp = await client.put(
-        "/api/v1/settings", json={"homebox_url": None, "homebox_api_key": None}
-    )
+    resp = await client.put("/api/v1/settings", json={"homebox_url": None, "homebox_api_key": None})
     assert resp.status_code == 200
     assert app.state.homebox is None
     assert second_client._client.is_closed is True
@@ -380,12 +362,3 @@ async def test_put_unknown_field_message_names_field_without_echoing_values(clie
     assert err["code"] == "validation_error"
     assert "bogus_field" in err["message"]
     assert "leak_me_plant" not in resp.text
-
-
-async def test_put_ai_prompt_empty_resets_and_too_long_is_422(client):
-    ok = await client.put("/api/v1/settings", json={"ai_prompt": "  hi  "})
-    assert _rows_by_key(ok.json())["ai_prompt"]["value"] == "hi"
-    cleared = await client.put("/api/v1/settings", json={"ai_prompt": "   "})
-    assert _rows_by_key(cleared.json())["ai_prompt"]["source"] == "default"
-    long = await client.put("/api/v1/settings", json={"ai_prompt": "x" * 4001})
-    assert long.status_code == 422

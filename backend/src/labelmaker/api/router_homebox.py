@@ -17,7 +17,7 @@ GET /api/homebox/status is the one route that answers 200 regardless, so
 the frontend can decide whether to show HomeBox UI at all without a
 try/except dance.
 
-Writes (opt-in): bulk item creation, photo upload, and the tag/entity-type
+Writes (opt-in): bulk item creation and the tag/entity-type
 pickers they need are all gated on the `homebox_writes_enabled` setting
 (403 {"detail": "homebox writes disabled"} otherwise) and sit behind the
 same auth gate as every other /api route.
@@ -36,17 +36,14 @@ printed QR codes still resolve for phones.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Awaitable
-from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from labelmaker.api.deps import DbDep, HomeBoxDep, SettingsDep
 from labelmaker.api.errors import ApiError, err
-from labelmaker.api.router_images import _read_capped
 from labelmaker.api.schemas import HomeboxStatusOut
 from labelmaker.homebox import (
     Entity,
@@ -251,10 +248,7 @@ async def find_by_asset_id(homebox: HomeBoxDep, asset_id: str) -> list[EntitySum
 
 # -- writes (opt-in via the homebox_writes_enabled setting) ---------------
 
-MAX_PHOTO_BYTES = 12 * 1024 * 1024
 _MAX_BULK_NAMES = 100
-_HEIC_BRANDS = {b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis"}
-_HEIF_BRANDS = {b"mif1", b"msf1", b"heif"}
 
 
 def _require_writes(settings: SettingsDep) -> None:
@@ -302,30 +296,6 @@ class BulkCreateResponse(BaseModel):
     results: list[BulkRowResult]
 
 
-class AttachmentResponse(BaseModel):
-    entity_id: str
-    attachment_id: str | None
-    primary: bool
-
-
-def _sniff_image(head: bytes) -> tuple[str, str] | None:
-    """(extension, content type) from magic bytes -- the client-declared
-    Content-Type is never trusted."""
-    if head.startswith(b"\xff\xd8\xff"):
-        return "jpg", "image/jpeg"
-    if head.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "png", "image/png"
-    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
-        return "webp", "image/webp"
-    if head[4:8] == b"ftyp":
-        brand = head[8:12]
-        if brand in _HEIC_BRANDS:
-            return "heic", "image/heic"
-        if brand in _HEIF_BRANDS:
-            return "heif", "image/heif"
-    return None
-
-
 @router.post(
     "/homebox/entities/bulk",
     dependencies=_WritesGate,
@@ -365,65 +335,6 @@ async def bulk_create_entities(body: BulkCreateRequest, homebox: HomeBoxDep) -> 
             )
         )
     return BulkCreateResponse(results=results)
-
-
-class EntityUpdateRequest(BaseModel):
-    """Partial update: only fields sent are changed (the client merges them
-    into the entity's current state, since HomeBox's PUT replaces fully)."""
-
-    name: _Name | None = None
-    description: str | None = Field(None, max_length=1000)
-    manufacturer: str | None = Field(None, max_length=255)
-    model_number: str | None = Field(None, max_length=255)
-    notes: str | None = Field(None, max_length=5000)
-    quantity: int | None = Field(None, ge=0, le=1_000_000)
-    tag_ids: list[_Id] | None = Field(None, max_length=50)
-
-
-@router.put(
-    "/homebox/entities/{entity_id}",
-    dependencies=_WritesGate,
-    response_model=Entity,
-    summary="Update a HomeBox entity",
-    responses=_WRITE_ERRORS,
-)
-async def update_entity(homebox: HomeBoxDep, entity_id: str, body: EntityUpdateRequest) -> Entity:
-    """Change the sent fields of an existing entity; the rest is preserved."""
-    return await _proxy(homebox.update_entity(entity_id, body.model_dump(exclude_unset=True)))
-
-
-@router.post(
-    "/homebox/entities/{entity_id}/attachments",
-    dependencies=_WritesGate,
-    response_model=AttachmentResponse,
-    summary="Upload an entity photo",
-    responses={**_WRITE_ERRORS, **err(413, 415)},
-)
-async def upload_entity_photo(
-    request: Request,
-    homebox: HomeBoxDep,
-    entity_id: str,
-    file: UploadFile,
-    primary: Annotated[bool, Form()] = False,
-) -> AttachmentResponse:
-    raw = await _read_capped(request, file, max_bytes=MAX_PHOTO_BYTES, status_code=413)
-    sniffed = _sniff_image(raw[:16])
-    if sniffed is None:
-        raise ApiError(
-            415,
-            "unsupported_media_type",
-            "unsupported image type (allowed: jpeg, png, webp, heic, heif)",
-        )
-    ext, content_type = sniffed
-    entity = await _proxy(homebox.get_entity(entity_id))
-    stem = re.sub(r"[^A-Za-z0-9._-]", "_", entity.asset_id or entity.id)
-    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    filename = f"{stem}-{stamp}.{ext}"
-    updated = await _proxy(
-        homebox.add_attachment(entity_id, filename, raw, content_type, primary=primary)
-    )
-    attachment_id = next((a.id for a in updated.attachments if a.title == filename), None)
-    return AttachmentResponse(entity_id=entity_id, attachment_id=attachment_id, primary=primary)
 
 
 @router.get(
