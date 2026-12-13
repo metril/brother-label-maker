@@ -50,7 +50,7 @@ class AppConfig(BaseModel):
     # /api/homebox/* proxy routes.
     homebox_url: str | None = None
     homebox_api_key: str | None = None
-    # Opt-in: lets this app create items and upload photos in HomeBox
+    # Opt-in: lets this app create items in HomeBox
     # (router_homebox.py's write routes answer 403 while this is False).
     # The API key must ALSO have write access on HomeBox's side.
     homebox_writes_enabled: bool = False

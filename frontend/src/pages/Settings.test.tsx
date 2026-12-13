@@ -194,7 +194,7 @@ describe("Settings page", () => {
       expect(toggle).toHaveAttribute("aria-checked", "false");
       expect(
         within(homebox).getByText(
-          "Lets this app create items and upload photos in HomeBox. Your HomeBox API key needs write access.",
+          "Lets this app create items in HomeBox. Your HomeBox API key needs write access.",
         ),
       ).toBeInTheDocument();
       await user.click(toggle);
@@ -737,66 +737,29 @@ describe("Settings page", () => {
     expect(within(runtime).queryByText("ELS enabled")).not.toBeInTheDocument();
   });
 
-  it("AI keys are write-only: never shown, and Save sends only the typed key", async () => {
-    let body: Record<string, unknown> | null = null;
+  it("shows no AI panel", async () => {
+    renderWithProviders(<Settings />, { route: "/settings" });
+    await findSection("HomeBox");
+    expect(screen.queryByRole("heading", { name: "AI" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("AI prompt")).not.toBeInTheDocument();
+  });
+
+  it("sends no ai_* fields on save", async () => {
+    const bodies: Record<string, unknown>[] = [];
     server.use(
-      http.get("/api/v1/settings", () =>
-        HttpResponse.json(
-          settingsWith({
-            ai_provider: { value: "anthropic", source: "db" },
-            anthropic_api_key: { set: true, source: "db" },
-          }),
-        ),
-      ),
       http.put("/api/v1/settings", async ({ request }) => {
-        body = (await request.json()) as Record<string, unknown>;
+        bodies.push((await request.json()) as Record<string, unknown>);
         return HttpResponse.json(defaultSettingsBody);
       }),
     );
     const user = userEvent.setup();
     renderWithProviders(<Settings />, { route: "/settings" });
-    const ai = await findSection("AI");
-    expect(within(ai).getByText("Key set.")).toBeInTheDocument();
-    const input = within(ai).getByLabelText("Claude (Anthropic) API key");
-    expect(input).toHaveValue("");
-    expect(input).toHaveAttribute("type", "password");
-    expect(within(ai).queryByLabelText("OpenAI API key")).not.toBeInTheDocument();
-    await user.type(input, "sk-ant-new");
-    await user.click(within(fieldContainer("Claude (Anthropic) API key")).getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(body).toEqual({ anthropic_api_key: "sk-ant-new" }));
-  });
-
-  it("AI prompt: shows default, saves an edit, and resets to default", async () => {
-    const bodies: Record<string, unknown>[] = [];
-    server.use(
-      http.get("/api/v1/settings", () =>
-        HttpResponse.json(settingsWith({ ai_prompt: { value: "custom text", source: "db" } })),
-      ),
-      http.put("/api/v1/settings", async ({ request }) => {
-        bodies.push((await request.json()) as Record<string, unknown>);
-        return HttpResponse.json(settingsWith({ ai_prompt: { value: "custom text", source: "db" } }));
-      }),
-    );
-    const user = userEvent.setup();
-    renderWithProviders(<Settings />, { route: "/settings" });
-    const ai = await findSection("AI");
-    const box = within(ai).getByLabelText("AI prompt");
-    await waitFor(() => expect(box).toHaveValue("custom text"));
-    await user.clear(box);
-    await user.type(box, "new prompt");
-    await user.click(within(fieldContainer("AI prompt")).getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(bodies[0]).toEqual({ ai_prompt: "new prompt" }));
-    const reset = within(ai).getByRole("button", { name: "Reset to default" });
-    await waitFor(() => expect(reset).toBeEnabled());
-    await user.click(reset);
-    await waitFor(() => expect(bodies[1]).toEqual({ ai_prompt: null }));
-  });
-
-  it("AI prompt: prefills the built-in default when nothing is saved", async () => {
-    renderWithProviders(<Settings />, { route: "/settings" });
-    const ai = await findSection("AI");
-    await waitFor(() => expect(within(ai).getByLabelText("AI prompt")).toHaveValue("DEFAULT PROMPT"));
-    expect(within(ai).getByRole("button", { name: "Reset to default" })).toBeDisabled();
+    const printer = await findSection("Printer");
+    await user.click(await within(printer).findByRole("switch", { name: "Flip pins" }));
+    await waitFor(() => expect(bodies.length).toBeGreaterThan(0));
+    for (const body of bodies) {
+      expect(Object.keys(body).filter((k) => /^(ai_|anthropic_|openai_|gemini_|ollama_)/.test(k))).toEqual([]);
+    }
   });
 });
 

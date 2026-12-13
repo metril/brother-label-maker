@@ -30,8 +30,8 @@ manuals, then verified against real hardware (see
 - Optional [HomeBox](https://github.com/sysadminsmedia/homebox) integration:
   browse HomeBox entities and print labels for them directly, or run as a
   HomeBox External Label Service so HomeBox's own "print label" button
-  renders through this app. A phone-friendly Capture page scans a label's QR
-  code and attaches a photo to that HomeBox item.
+  renders through this app. Photo capture and item cataloguing now live in
+  whatsit, which uses this app only to render and print labels.
 
 ## Contents
 
@@ -261,10 +261,6 @@ It stays server-side — the browser only ever talks to this app's
 
 The QR base URL (`PUT /api/v1/homebox/settings`) is separate and falls back to
 the HomeBox URL when unset.
-
-**Phone capture:** on your phone open `<app-url>/capture` (or tap **Capture**
-in the nav) and use Add to Home Screen for one-tap access. It scans a label's
-QR code and attaches a photo to that HomeBox item.
 
 **External Label Service:** enabling ELS on the Settings page registers
 `GET /api/v1/els/label` (also `/api/els/label`) so HomeBox can delegate its own label rendering to this

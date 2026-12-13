@@ -19,9 +19,9 @@ own recommendation. Where the live spec disagrees with that research doc
   ids are NOT unique) maps directly onto `len(result.items)`.
 
 The client is read-mostly: this app renders its own labels and treats
-HomeBox as a data source, but the opt-in write helpers (create_entity,
-add_attachment; gated by the `homebox_writes_enabled` setting at the router
-layer) can create items and upload photos. All calls carry
+HomeBox as a data source, but the opt-in write helper (create_entity; gated by the
+`homebox_writes_enabled` setting at the router layer) can create items.
+All calls carry
 `Authorization: Bearer <hb_ key>`; the key inherits the creating user's
 permissions, so a read-only key keeps the whole integration read-only
 server-side too.
@@ -123,8 +123,8 @@ class EntitySummary(_ApiModel):
 
 
 class EntityAttachment(_ApiModel):
-    """repo.EntityAttachment subset -- enough to find the attachment an
-    upload just created (HomeBox titles it with the uploaded `name`)."""
+    """repo.EntityAttachment subset -- the attachments HomeBox reports on an
+    entity (id, title, primary flag, type)."""
 
     id: str = ""
     title: str = ""
@@ -188,29 +188,6 @@ class HomeBoxStatus(_ApiModel):
 
 EntitySummary.model_rebuild()
 TreeItem.model_rebuild()
-
-
-# repo.EntityUpdate properties that EntityOut carries under the same name.
-_UPDATE_KEYS = frozenset(
-    {
-        "id", "name", "description", "archived", "assetId", "fields", "insured",
-        "lifetimeWarranty", "manufacturer", "modelNumber", "notes",
-        "notifyWarrantyExpiration", "purchaseDate", "purchaseFrom", "purchasePrice",
-        "quantity", "serialNumber", "soldDate", "soldNotes", "soldPrice", "soldTo",
-        "warrantyDetails", "warrantyExpires",
-    }
-)  # fmt: skip
-_UPDATE_ALIASES = {
-    "name": "name",
-    "description": "description",
-    "manufacturer": "manufacturer",
-    "model_number": "modelNumber",
-    "serial_number": "serialNumber",
-    "notes": "notes",
-    "quantity": "quantity",
-    "tag_ids": "tagIds",
-    "parent_id": "parentId",
-}
 
 
 def build_client(
@@ -285,17 +262,6 @@ class HomeBoxClient:
     async def _post_json(self, path: str, body: dict) -> httpx.Response:
         """POST a JSON body with the shared error mapping, write flavor."""
         return await self._send("POST", path, write=True, json=body)
-
-    async def _put_json(self, path: str, body: dict) -> httpx.Response:
-        """PUT a JSON body with the shared error mapping, write flavor."""
-        return await self._send("PUT", path, write=True, json=body)
-
-    async def _post_multipart(
-        self, path: str, *, files: dict, data: dict, timeout: float = 60.0
-    ) -> httpx.Response:
-        """POST multipart/form-data (uploads get a longer timeout than the
-        client's 10s default)."""
-        return await self._send("POST", path, write=True, files=files, data=data, timeout=timeout)
 
     async def status(self) -> HomeBoxStatus:
         """GET /v1/status -- unauthenticated on HomeBox's side, but sent with
@@ -418,29 +384,6 @@ class HomeBoxClient:
         resp = await self._post_json("/entities", body)
         return Entity.model_validate(resp.json())
 
-    async def update_entity(self, entity_id: str, fields: dict) -> Entity:
-        """PUT /v1/entities/{id} (repo.EntityUpdate -- a FULL replacement:
-        any property omitted is reset server-side; PATCH only covers
-        quantity/tags/parent/location). So this loads the current entity,
-        rebuilds the update body from it (parent -> parentId, tags -> tagIds,
-        entityType -> entityTypeId) and applies `fields` on top. `fields`
-        keys are snake_case: name, description, manufacturer, model_number,
-        notes, quantity, tag_ids, parent_id, serial_number."""
-        path = f"/entities/{_path_segment(entity_id)}"
-        resp = await self._get(path)
-        if resp.status_code == 404:
-            raise HomeBoxNotFoundError(f"HomeBox entity {entity_id} not found")
-        raw = resp.json()
-        body = {k: v for k, v in raw.items() if k in _UPDATE_KEYS}
-        if raw.get("parent"):
-            body["parentId"] = raw["parent"]["id"]
-        if raw.get("entityType"):
-            body["entityTypeId"] = raw["entityType"]["id"]
-        body["tagIds"] = [t["id"] for t in raw.get("tags") or []]
-        body.update({_UPDATE_ALIASES[k]: v for k, v in fields.items() if k in _UPDATE_ALIASES})
-        updated = await self._put_json(path, body)
-        return Entity.model_validate(updated.json())
-
     async def list_tags(self) -> list[TagSummary]:
         resp = await self._get("/tags")
         if resp.status_code == 404:
@@ -452,24 +395,3 @@ class HomeBoxClient:
         if resp.status_code == 404:
             raise HomeBoxVersionError("/v1/entity-types missing -- HomeBox server too old")
         return [EntityTypeSummary.model_validate(t) for t in resp.json()]
-
-    async def add_attachment(
-        self,
-        entity_id: str,
-        filename: str,
-        content: bytes,
-        content_type: str,
-        *,
-        type: str = "photo",  # noqa: A002 -- HomeBox's own form field name
-        primary: bool = False,
-    ) -> Entity:
-        """POST /v1/entities/{id}/attachments (multipart: file, name, type,
-        primary) -> 201 EntityOut. A 404 here is the entity (or route) being
-        absent; writes map it to the too-old-server error, so check the id
-        via get_entity first when the distinction matters."""
-        resp = await self._post_multipart(
-            f"/entities/{_path_segment(entity_id)}/attachments",
-            files={"file": (filename, content, content_type)},
-            data={"name": filename, "type": type, "primary": "true" if primary else "false"},
-        )
-        return Entity.model_validate(resp.json())

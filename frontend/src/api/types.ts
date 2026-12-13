@@ -588,16 +588,6 @@ export interface HomeboxEntitySummary {
   image_id: string | null;
 }
 
-/** Mirrors homebox/client.py's Entity (GET /api/v1/homebox/entities/{id}) --
- * every EntitySummary field plus the single-entity extras. */
-export interface HomeboxEntity extends HomeboxEntitySummary {
-  serial_number: string;
-  model_number: string;
-  manufacturer: string;
-  notes: string;
-  children: HomeboxEntitySummary[];
-}
-
 /** Mirrors homebox/client.py's EntityPage -- GET /api/v1/homebox/entities'
  * response. */
 export interface HomeboxEntityPage {
@@ -657,13 +647,6 @@ export interface HomeboxBulkRowResult {
 
 export interface HomeboxBulkCreateResponse {
   results: HomeboxBulkRowResult[];
-}
-
-/** POST /api/v1/homebox/entities/{id}/attachments' response. */
-export interface HomeboxAttachmentResponse {
-  entity_id: string;
-  attachment_id: string | null;
-  primary: boolean;
 }
 
 /** GET/PUT /api/v1/homebox/settings -- `qr_base_url` is the stored override
@@ -749,15 +732,3 @@ export type ApiKeyCreated = S["ApiKeyCreatedOut"];
 /** POST /api/v1/auth/oidc-test (and rotate-session-secret) shapes. */
 export type OidcTestRequest = S["OidcTestIn"];
 export type OidcTestResponse = S["OidcTestOut"];
-
-// --- AI-assisted item details (router_ai.py) ---------------------------------
-
-/** POST /api/v1/ai/describe's response; `tag_ids` are already filtered to
- * existing HomeBox tags server-side. */
-export type AiSuggestion = S["ItemSuggestion"];
-export type AiModels = S["ModelsOut"];
-export type AiDefaultPrompt = S["DefaultPromptOut"];
-export type AiTestResult = S["AiTestOut"];
-
-/** PUT /api/v1/homebox/entities/{id}: only the keys sent are changed. */
-export type HomeboxEntityUpdate = S["EntityUpdateRequest"];

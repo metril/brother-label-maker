@@ -22,6 +22,20 @@ release. Two legacy paths are intentionally **not** deprecated: ELS
 (`/api/els/label`, HomeBox's caller cannot be reconfigured) and the OIDC
 callback (`/api/auth/callback`, registered with your identity provider).
 
+### Removed in 4.0.0
+
+- AI item details. Routes: `POST /api/v1/ai/describe`, `GET /api/v1/ai/models`,
+  `POST /api/v1/ai/test`, `GET /api/v1/ai/default-prompt`. Settings keys:
+  `ai_enabled`, `ai_provider`, `ai_model`, `ai_prompt`, `anthropic_api_key`,
+  `openai_api_key`, `gemini_api_key`, `openai_compat_api_key`, `ollama_url`,
+  `openai_compat_base_url`.
+- Phone capture: the Capture page and these routes, which wrote to HomeBox:
+  `PUT /api/v1/homebox/entities/{entity_id}` and
+  `POST /api/v1/homebox/entities/{entity_id}/attachments`. Use whatsit for both.
+
+Kept: `/label-types`, `/tapes`, `/render/preview`, `/print` and
+`/print/jobs/{id}`, which whatsit calls.
+
 ## Authentication
 
 Three modes, selected by the `auth_mode` setting (Settings page):
@@ -300,26 +314,13 @@ Proxy to a configured HomeBox server (entities, tags, bulk create).
 | GET | `/api/v1/homebox/entities` | List HomeBox entities | read key or session | 200 | 404, 422, 502, 503 |
 | GET | `/api/v1/homebox/entities/tree` | Get the HomeBox location tree | read key or session | 200 | 404, 422, 502, 503 |
 | GET | `/api/v1/homebox/entities/{entity_id}` | Get a HomeBox entity | read key or session | 200 | 404, 422, 502, 503 |
-| PUT | `/api/v1/homebox/entities/{entity_id}` | Update a HomeBox entity | write key or session | 200 | 403, 404, 422, 502, 503 |
 | GET | `/api/v1/homebox/entities/{entity_id}/path` | Get an entity's location path | read key or session | 200 | 404, 422, 502, 503 |
 | GET | `/api/v1/homebox/assets/{asset_id}` | Find entities by asset id | read key or session | 200 | 404, 422, 502, 503 |
 | POST | `/api/v1/homebox/entities/bulk` | Bulk-create HomeBox entities | write key or session | 200 | 403, 404, 422, 502, 503 |
-| POST | `/api/v1/homebox/entities/{entity_id}/attachments` | Upload an entity photo | write key or session | 200 | 403, 404, 422, 502, 503, 413, 415 |
 | GET | `/api/v1/homebox/tags` | List HomeBox tags | read key or session | 200 | 403, 404, 422, 502, 503 |
 | GET | `/api/v1/homebox/entity-types` | List HomeBox entity types | read key or session | 200 | 403, 404, 422, 502, 503 |
 | GET | `/api/v1/homebox/settings` | Get HomeBox QR settings | read key or session | 200 | 500 |
 | PUT | `/api/v1/homebox/settings` | Update HomeBox QR settings | write key or session | 200 | 422 |
-
-### ai
-
-AI vision: suggest item details from photos; provider models and test.
-
-| Method | Path | Summary | Auth | Success | Errors |
-|---|---|---|---|---|---|
-| POST | `/api/v1/ai/describe` | Suggest item details from photos | write key or session | 200 | 409, 413, 415, 422, 429, 502, 503 |
-| GET | `/api/v1/ai/default-prompt` | Built-in AI prompt | read key or session | 200 | 401 |
-| GET | `/api/v1/ai/models` | List a provider's models | read key or session | 200 | 422, 429, 502 |
-| POST | `/api/v1/ai/test` | Test the AI provider connection | write key or session | 200 | 422, 429, 502 |
 
 ### els
 

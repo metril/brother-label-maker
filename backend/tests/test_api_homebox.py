@@ -21,8 +21,6 @@ and deps.get_homebox's 503 fires before any HomeBoxClient exists).
 
 from __future__ import annotations
 
-import re
-
 import httpx
 import pytest
 import respx
@@ -364,7 +362,6 @@ _WRITES = pytest.mark.parametrize(
 )
 _JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 32
 _PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
-_HEIC = b"\x00\x00\x00\x18ftypheic" + b"\x00" * 32
 
 
 def _created(name: str, asset_id: str = "000-001", **kw) -> dict:
@@ -376,7 +373,6 @@ def _created(name: str, asset_id: str = "000-001", **kw) -> dict:
     ("method", "path", "kwargs"),
     [
         ("post", "/api/v1/homebox/entities/bulk", {"json": {"parent_id": "p", "names": ["a"]}}),
-        ("post", "/api/v1/homebox/entities/e1/attachments", {"files": {"file": ("a.jpg", _JPEG)}}),
         ("get", "/api/v1/homebox/tags", {}),
         ("get", "/api/v1/homebox/entity-types", {}),
     ],
@@ -442,75 +438,6 @@ async def test_bulk_create_rejects_bad_names(app_and_client, names):
         "/api/v1/homebox/entities/bulk", json={"parent_id": "p", "names": names}
     )
     assert resp.status_code == 422
-
-
-@_WRITES
-async def test_upload_photo_ok_builds_filename_and_returns_attachment_id(app_and_client, hb_mock):
-    hb_mock.get(f"{API}/entities/e1").mock(
-        return_value=httpx.Response(200, json=_created("A", "000-042"))
-    )
-    route = hb_mock.post(f"{API}/entities/e1/attachments").mock(
-        side_effect=lambda req: httpx.Response(
-            201,
-            json={
-                **_created("A", "000-042"),
-                "attachments": [{"id": "att9", "title": _filename_from(req)}],
-            },
-        )
-    )
-    _, client = app_and_client
-    resp = await client.post(
-        "/api/v1/homebox/entities/e1/attachments",
-        files={"file": ("whatever.bin", _PNG, "application/octet-stream")},
-        data={"primary": "true"},
-    )
-    assert resp.status_code == 200
-    assert resp.json() == {"entity_id": "e1", "attachment_id": "att9", "primary": True}
-    name = _filename_from(route.calls[0].request)
-    assert re.fullmatch(r"000-042-\d{8}T\d{6}Z\.png", name)
-    assert b"image/png" in route.calls[0].request.content
-    assert b'name="primary"\r\n\r\ntrue' in route.calls[0].request.content
-
-
-def _filename_from(req) -> str:
-    return re.search(rb'filename="([^"]+)"', req.content).group(1).decode()
-
-
-@_WRITES
-async def test_upload_photo_heic_by_magic_even_with_wrong_header(app_and_client, hb_mock):
-    hb_mock.get(f"{API}/entities/e1").mock(return_value=httpx.Response(200, json=_created("A", "")))
-    route = hb_mock.post(f"{API}/entities/e1/attachments").mock(
-        return_value=httpx.Response(201, json=_created("A", ""))
-    )
-    _, client = app_and_client
-    resp = await client.post(
-        "/api/v1/homebox/entities/e1/attachments",
-        files={"file": ("x.txt", _HEIC, "text/plain")},
-    )
-    assert resp.status_code == 200
-    assert resp.json()["attachment_id"] is None
-    assert re.fullmatch(r"id-A-\d{8}T\d{6}Z\.heic", _filename_from(route.calls[0].request))
-
-
-@_WRITES
-async def test_upload_photo_bad_magic_is_415_even_if_header_says_jpeg(app_and_client):
-    _, client = app_and_client
-    resp = await client.post(
-        "/api/v1/homebox/entities/e1/attachments",
-        files={"file": ("a.jpg", b"GIF89a" + b"\x00" * 20, "image/jpeg")},
-    )
-    assert resp.status_code == 415
-
-
-@_WRITES
-async def test_upload_photo_over_cap_is_413(app_and_client, monkeypatch):
-    monkeypatch.setattr("labelmaker.api.router_homebox.MAX_PHOTO_BYTES", 1024)
-    _, client = app_and_client
-    resp = await client.post(
-        "/api/v1/homebox/entities/e1/attachments",
-        files={"file": ("a.jpg", _JPEG + b"\x00" * 2048, "image/jpeg")},
-    )
-    assert resp.status_code == 413
 
 
 @_WRITES

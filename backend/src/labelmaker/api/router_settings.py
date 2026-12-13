@@ -78,10 +78,6 @@ _READONLY_FIELDS = ("data_dir", "static_dir", "oidc_verified", "oidc_redirect_ur
 _WRITE_ONLY = {
     "homebox_api_key",
     "oidc_client_secret",
-    "anthropic_api_key",
-    "openai_api_key",
-    "gemini_api_key",
-    "openai_compat_api_key",
 }
 
 
@@ -123,9 +119,7 @@ def _settings_payload(
         "oidc_redirect_uri": oidc_redirect_uri(request),
     }
     for field in _READONLY_FIELDS:
-        rows.append(
-            SettingRow(key=field, value=readonly[field], source="default", editable=False)
-        )
+        rows.append(SettingRow(key=field, value=readonly[field], source="default", editable=False))
 
     return SettingsOut(settings=rows)
 

@@ -1,10 +1,4 @@
 import type {
-  AiDefaultPrompt,
-  AiModels,
-  AiSuggestion,
-  AiTestResult,
-  HomeboxEntity,
-  HomeboxEntityUpdate,
   ApiErrorBody,
   ApiKey,
   ApiKeyCreated,
@@ -514,42 +508,6 @@ export function getHomeboxAssetMatches(assetId: string): Promise<HomeboxEntitySu
  * disabled-writes deployment (403) throws. */
 export function postHomeboxBulkCreate(body: HomeboxBulkCreateRequest): Promise<HomeboxBulkCreateResponse> {
   return request<HomeboxBulkCreateResponse>("/homebox/entities/bulk", { method: "POST", body: JSON.stringify(body) });
-}
-
-/** PUT /api/v1/homebox/entities/{id} -- partial update (403 when writes are off). */
-export function putHomeboxEntity(id: string, body: HomeboxEntityUpdate): Promise<HomeboxEntity> {
-  return request<HomeboxEntity>(`/homebox/entities/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) });
-}
-
-/** POST /api/v1/ai/describe (multipart: 1-4 `files`, optional `entity_id`).
- * Writes nothing; failures come back as ApiError with a readable message. */
-export function postAiDescribe(files: File[], entityId?: string): Promise<AiSuggestion> {
-  const form = new FormData();
-  for (const f of files) form.append("files", f, f.name);
-  if (entityId) form.append("entity_id", entityId);
-  return request<AiSuggestion>("/ai/describe", { method: "POST", body: form });
-}
-
-/** GET /api/v1/ai/models -- uses the SAVED key/URL (save settings first). */
-export function getAiModels(provider?: string): Promise<AiModels> {
-  const qs = provider ? `?provider=${encodeURIComponent(provider)}` : "";
-  return request<AiModels>(`/ai/models${qs}`);
-}
-
-/** GET /api/v1/ai/default-prompt -- the built-in instruction text. */
-export function getDefaultAiPrompt(): Promise<AiDefaultPrompt> {
-  return request<AiDefaultPrompt>("/ai/default-prompt");
-}
-
-/** POST /api/v1/ai/test */
-export function postAiTest(): Promise<AiTestResult> {
-  return request<AiTestResult>("/ai/test", { method: "POST" });
-}
-
-/** POST target for a photo upload (multipart: `file`, `primary`) -- exported
- * as a path builder so an XHR-progress uploader can share it. */
-export function homeboxAttachmentsPath(entityId: string): string {
-  return `${API_BASE}/homebox/entities/${encodeURIComponent(entityId)}/attachments`;
 }
 
 /** GET /api/v1/homebox/tags (writes-enabled deployments only). */

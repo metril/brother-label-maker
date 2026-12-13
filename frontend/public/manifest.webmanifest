@@ -1,12 +1,11 @@
 {
-  "name": "Label Studio — Capture",
-  "short_name": "Capture",
-  "description": "Scan a HomeBox label and attach a photo to the item.",
-  "start_url": "/capture",
+  "name": "Brother PT-E720BT Label Studio",
+  "short_name": "Label Studio",
+  "description": "Design and print labels on a Brother PT-E720BT label printer.",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0a0c10",
+    "background_color": "#0a0c10",
   "theme_color": "#0a0c10",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },

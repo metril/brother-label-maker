@@ -19,7 +19,6 @@ from fastapi.responses import FileResponse
 
 from labelmaker.api import (
     openapi_meta,
-    router_ai,
     router_api_keys,
     router_auth,
     router_els,
@@ -71,9 +70,9 @@ except PackageNotFoundError:
 
 # Python's `mimetypes` table varies by platform/version (a minimal Docker
 # image may have no /etc/mime.types at all), and browsers refuse
-# `WebAssembly.instantiateStreaming` on anything but application/wasm (the
-# QR scanner's zxing .wasm) and ignore a manifest not served as JSON-ish --
-# so these two are pinned rather than guessed.
+# `WebAssembly.instantiateStreaming` on anything but application/wasm and
+# ignore a manifest not served as JSON-ish -- so these two are pinned rather
+# than guessed.
 _STATIC_MEDIA_TYPES = {
     ".wasm": "application/wasm",
     ".webmanifest": "application/manifest+json",
@@ -234,7 +233,6 @@ def create_app(config: AppConfig | None = None, static_dir: Path | None = _AUTO)
         app.include_router(router_presets.router, prefix=prefix, **kw)
         app.include_router(router_history.router, prefix=prefix, **kw)
         app.include_router(router_homebox.router, prefix=prefix, **kw)
-        app.include_router(router_ai.router, prefix=prefix, **kw)
         app.include_router(router_settings.router, prefix=prefix, **kw)
         app.include_router(router_api_keys.router, prefix=prefix, **kw)
         # Unauthenticated by design (HomeBox's ELS caller sends no auth, see

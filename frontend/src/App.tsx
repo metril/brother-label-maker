@@ -3,7 +3,6 @@ import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-qu
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { ApiError } from "./api/client";
 import { AppShell } from "./components/AppShell";
-import { Capture } from "./pages/Capture";
 import { Designer } from "./pages/Designer";
 import { Diagnostics } from "./pages/Diagnostics";
 import { Gallery } from "./pages/Gallery";
@@ -61,8 +60,6 @@ function App() {
       <JobEventsProvider>
         <BrowserRouter>
           <Routes>
-            {/* Phone capture screen: full-bleed, deliberately OUTSIDE AppShell. */}
-            <Route path="/capture" element={<Capture />} />
             <Route
               path="*"
               element={
