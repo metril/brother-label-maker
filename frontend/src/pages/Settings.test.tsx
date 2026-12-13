@@ -194,7 +194,7 @@ describe("Settings page", () => {
       expect(toggle).toHaveAttribute("aria-checked", "false");
       expect(
         within(homebox).getByText(
-          "Lets this app create items and upload photos in HomeBox. Your HomeBox API key needs write access.",
+          "Lets this app create items in HomeBox. Your HomeBox API key needs write access.",
         ),
       ).toBeInTheDocument();
       await user.click(toggle);

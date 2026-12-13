@@ -24,10 +24,14 @@ callback (`/api/auth/callback`, registered with your identity provider).
 
 ### Removed in 4.0.0
 
-- AI item details: the routes and settings that asked an AI model to describe a
-  HomeBox item.
-- Phone capture: the Capture page and the routes behind it for scanning a label
-  and attaching a photo to a HomeBox item. Use whatsit for both.
+- AI item details. Routes: `POST /api/v1/ai/describe`, `GET /api/v1/ai/models`,
+  `POST /api/v1/ai/test`, `GET /api/v1/ai/default-prompt`. Settings keys:
+  `ai_enabled`, `ai_provider`, `ai_model`, `ai_prompt`, `anthropic_api_key`,
+  `openai_api_key`, `gemini_api_key`, `openai_compat_api_key`, `ollama_url`,
+  `openai_compat_base_url`.
+- Phone capture: the Capture page and these routes, which wrote to HomeBox:
+  `PUT /api/v1/homebox/entities/{entity_id}` and
+  `POST /api/v1/homebox/entities/{entity_id}/attachments`. Use whatsit for both.
 
 Kept: `/label-types`, `/tapes`, `/render/preview`, `/print` and
 `/print/jobs/{id}`, which whatsit calls.

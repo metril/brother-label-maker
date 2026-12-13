@@ -700,7 +700,7 @@ function HomeboxSection({ rows }: { rows: SettingRow[] }) {
           fieldKey="homebox_writes_enabled"
           rows={rows}
           resetLabel="Reset to default"
-          help="Lets this app create items and upload photos in HomeBox. Your HomeBox API key needs write access."
+          help="Lets this app create items in HomeBox. Your HomeBox API key needs write access."
         />
         <QrBaseUrlPanel />
       </div>

@@ -70,9 +70,9 @@ except PackageNotFoundError:
 
 # Python's `mimetypes` table varies by platform/version (a minimal Docker
 # image may have no /etc/mime.types at all), and browsers refuse
-# `WebAssembly.instantiateStreaming` on anything but application/wasm (the
-# QR scanner's zxing .wasm) and ignore a manifest not served as JSON-ish --
-# so these two are pinned rather than guessed.
+# `WebAssembly.instantiateStreaming` on anything but application/wasm and
+# ignore a manifest not served as JSON-ish -- so these two are pinned rather
+# than guessed.
 _STATIC_MEDIA_TYPES = {
     ".wasm": "application/wasm",
     ".webmanifest": "application/manifest+json",

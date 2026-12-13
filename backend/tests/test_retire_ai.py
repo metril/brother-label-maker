@@ -26,6 +26,7 @@ _AI_KEYS = [
     "cfg.openai_compat_base_url",
 ]
 
+_STATES = {"queued", "printing", "done", "failed", "canceled"}
 _LABEL = {
     "type": "text",
     "tape": {"width_mm": 24, "family": "tze"},
@@ -117,8 +118,17 @@ async def test_whatsit_contract_unchanged(client, idp_mock):
     for _ in range(250):
         job = await client.get(f"/api/v1/print/jobs/{job_id}", headers=h)
         assert job.status_code == 200
-        assert isinstance(job.json()["status"], str)
+        assert job.json()["status"] in _STATES
         if job.json()["status"] in ("done", "failed", "canceled"):
             break
         await anyio.sleep(0.02)
     assert job.json()["status"] == "done"
+    bad = await client.post(
+        "/api/v1/render/preview",
+        json={"definition": {**_LABEL, "type": "no_such_type"}, "scale": 2},
+        headers=h,
+    )
+    assert bad.status_code == 422
+    err = bad.json()["error"]
+    assert err["code"] == "invalid_design"
+    assert isinstance(err["message"], str)
