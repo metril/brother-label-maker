@@ -22,6 +22,16 @@ release. Two legacy paths are intentionally **not** deprecated: ELS
 (`/api/els/label`, HomeBox's caller cannot be reconfigured) and the OIDC
 callback (`/api/auth/callback`, registered with your identity provider).
 
+### Removed in 4.0.0
+
+- AI item details: the routes and settings that asked an AI model to describe a
+  HomeBox item.
+- Phone capture: the Capture page and the routes behind it for scanning a label
+  and attaching a photo to a HomeBox item. Use whatsit for both.
+
+Kept: `/label-types`, `/tapes`, `/render/preview`, `/print` and
+`/print/jobs/{id}`, which whatsit calls.
+
 ## Authentication
 
 Three modes, selected by the `auth_mode` setting (Settings page):
