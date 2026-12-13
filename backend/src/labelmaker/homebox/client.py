@@ -123,8 +123,8 @@ class EntitySummary(_ApiModel):
 
 
 class EntityAttachment(_ApiModel):
-    """repo.EntityAttachment subset -- enough to find the attachment an
-    upload just created (HomeBox titles it with the uploaded `name`)."""
+    """repo.EntityAttachment subset -- the attachments HomeBox reports on an
+    entity (id, title, primary flag, type)."""
 
     id: str = ""
     title: str = ""

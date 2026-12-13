@@ -1529,8 +1529,8 @@ export interface components {
         };
         /**
          * EntityAttachment
-         * @description repo.EntityAttachment subset -- enough to find the attachment an
-         *     upload just created (HomeBox titles it with the uploaded `name`).
+         * @description repo.EntityAttachment subset -- the attachments HomeBox reports on an
+         *     entity (id, title, primary flag, type).
          */
         EntityAttachment: {
             /**
@@ -2461,7 +2461,7 @@ export interface components {
             homebox_url?: string | null;
             /**
              * Homebox Writes Enabled
-             * @description Allow creating HomeBox entities/attachments
+             * @description Allow creating HomeBox entities
              */
             homebox_writes_enabled?: boolean | null;
             /**

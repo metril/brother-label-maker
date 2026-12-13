@@ -744,7 +744,7 @@
         "type": "object"
       },
       "EntityAttachment": {
-        "description": "repo.EntityAttachment subset -- enough to find the attachment an\nupload just created (HomeBox titles it with the uploaded `name`).",
+        "description": "repo.EntityAttachment subset -- the attachments HomeBox reports on an\nentity (id, title, primary flag, type).",
         "properties": {
           "id": {
             "default": "",
@@ -2857,7 +2857,7 @@
                 "type": "null"
               }
             ],
-            "description": "Allow creating HomeBox entities/attachments",
+            "description": "Allow creating HomeBox entities",
             "title": "Homebox Writes Enabled"
           },
           "keep_awake_interval_min": {

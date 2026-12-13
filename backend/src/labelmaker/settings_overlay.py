@@ -180,7 +180,7 @@ class SettingsOverrides(BaseModel):
     )
     homebox_writes_enabled: bool | None = Field(
         default=None,
-        description="Allow creating HomeBox entities/attachments",
+        description="Allow creating HomeBox entities",
     )
     auth_mode: Literal["none", "oidc"] | None = Field(
         default=None,

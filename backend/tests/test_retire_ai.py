@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import shutil
 
 import anyio
@@ -92,19 +93,31 @@ async def test_whatsit_contract_unchanged(client, idp_mock):
     client.cookies.clear()
     h = {"Authorization": f"Bearer {key}"}
 
-    assert (await client.get("/api/v1/label-types", headers=h)).status_code == 200
-    assert (await client.get("/api/v1/tapes", headers=h)).status_code == 200
+    types = await client.get("/api/v1/label-types", headers=h)
+    assert types.status_code == 200
+    assert types.json()
+    assert all(isinstance(t["type"], str) for t in types.json())
+    tapes = await client.get("/api/v1/tapes", headers=h)
+    assert tapes.status_code == 200
+    assert tapes.json()
+    for t in tapes.json():
+        assert isinstance(t["nominal_mm"], (int, float))
+        assert isinstance(t["family"], str)
     prev = await client.post(
         "/api/v1/render/preview", json={"definition": _LABEL, "scale": 2}, headers=h
     )
     assert prev.status_code == 200
-    assert prev.json()
+    assert isinstance(base64.b64decode(prev.json()["png_b64"], validate=True), bytes)
+    for w in prev.json().get("warnings", []):
+        assert all(isinstance(w[k], str) for k in ("code", "severity", "message"))
     sent = await client.post("/api/v1/print", json={"labels": [_LABEL]}, headers=h)
     assert sent.status_code == 202
     job_id = sent.json()["job_id"]
+    assert isinstance(job_id, str) and job_id
     for _ in range(250):
         job = await client.get(f"/api/v1/print/jobs/{job_id}", headers=h)
         assert job.status_code == 200
+        assert isinstance(job.json()["status"], str)
         if job.json()["status"] in ("done", "failed", "canceled"):
             break
         await anyio.sleep(0.02)
